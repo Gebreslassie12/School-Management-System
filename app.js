@@ -2274,7 +2274,20 @@ Object.assign(window, {
 // show the dashboard after authentication.
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
-  if (user && document.getElementById("content") && !document.getElementById("content").innerHTML.trim()) {
+
+  const content = document.getElementById("content");
+
+  if (user && content) {
+    // Replace the initial loading message after Firebase confirms the session.
     showPage("dashboard");
+  } else if (!user && content) {
+    // No authenticated session is available. Keep the message explicit
+    // instead of leaving the application on its loading screen forever.
+    content.innerHTML = `
+      <section class="card" style="max-width:600px;margin:30px auto;padding:24px;text-align:center;">
+        <h2>Sign-in required</h2>
+        <p>Please sign in with your school account to use the School Management System.</p>
+      </section>
+    `;
   }
 });
