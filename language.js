@@ -13,19 +13,23 @@ const translations = {
   "Reports": "ፀብፃባት",
   "Welcome": "እንቋዕ ደሓን መፃእኹም",
   "Welcome to School Management System.": "እንቋዕ ናብ ምምሕዳር ስርዓት ቤት ትምህርቲ ደሓን መፃእኹም።",
+
   "Student Management": "ምምሕዳር ተምሃሮ",
   "Register Student": "ተምሃራይ መዝግብ",
   "Student full name": "ምሉእ ስም ተምሃራይ",
   "Student ID": "መለለዪ ተምሃራይ",
   "Add Student": "ተምሃራይ ወስኽ",
+
   "Teacher Management": "ምምሕዳር መምህራን",
   "Register Teacher": "መምህር መዝግብ",
   "Teacher full name": "ምሉእ ስም መምህር",
   "Teacher ID": "መለለዪ መምህር",
   "Add Teacher": "መምህር ወስኽ",
+
   "Class Management": "ምምሕዳር ክፍልታት",
   "Class name (e.g. Grade 9A)": "ስም ክፍሊ (ንኣብነት ክፍሊ 9ይ ሀ)",
   "Add Class": "ክፍሊ ወስኽ",
+
   "Teacher Performance Evaluation": "ገምጋም ውፅኢት ስራሕ መምህር",
   "Teacher Information": "ሓበሬታ መምህር",
   "Select Teacher": "መምህር ምረፅ",
@@ -52,6 +56,7 @@ const translations = {
   "Evaluator Information": "ሓበሬታ ገምጋሚ",
   "Save Evaluation": "ገምጋም ዓቅብ",
   "Saved Teacher Evaluations": "ዝተዓቀቡ ገምጋማት መምህራን",
+
   "Record Attendance": "ህላወ መዝግብ",
   "Attendance for": "ህላወ ናይ",
   "Name": "ስም",
@@ -61,6 +66,7 @@ const translations = {
   "Absent": "ዘብኮረ/ት",
   "Late": "ዝደንጎየ",
   "Save Attendance": "ህላወ ዓቅብ",
+
   "Create New Exam": "ሓድሽ ፈተና ፍጠር",
   "Exam Name": "ስም ፈተና",
   "Class": "ክፍሊ",
@@ -78,6 +84,7 @@ const translations = {
   "Student Results": "ውፅኢት ተምሃሮ",
   "Filter by Examination": "ብፈተና ምፍላይ",
   "All examinations": "ኩሎም ፈተናታት",
+
   "School Reports": "ፀብፃባት ቤት ትምህርቲ",
   "Generate School Report": "ፀብፃብ ቤት ትምህርቲ ኣዳሉ",
   "Report Type": "ዓይነት ፀብፃብ",
@@ -88,6 +95,7 @@ const translations = {
   "To Date": "ክሳብ ዕለት",
   "Generate Report": "ፀብፃብ ኣዳሉ",
   "Print Report": "ፀብፃብ ኣሕትም",
+
   "Loading...": "ይፅዕን ኣሎ...",
   "Loading teachers...": "መምህራን ይፅዕን ኣሎ...",
   "No teachers found. Register first.": "መምህራን ኣይተረኸቡን። ነቐደም መዝግብ።",
@@ -104,7 +112,7 @@ const translations = {
   "No student results found.": "ውፅኢት ተምሃሮ ኣይተረኸበን።"
 };
 
-// Rating translations: Tigrinya to English
+// ደረጃታት ገምጋም
 const reverseRatings = {
   "ኣዝዩ ልዑል": "Excellent",
   "ልዑል": "Very Good",
@@ -112,16 +120,46 @@ const reverseRatings = {
   "ትሑት": "Low"
 };
 
+// ካብ Tigrinya ናብ English ዝቕይር መዝገበ ቃላት
+const reverseTranslations = {};
+
+Object.entries(translations).forEach(([english, tigrinya]) => {
+  if (!reverseTranslations[tigrinya]) {
+    reverseTranslations[tigrinya] = english;
+  }
+});
+
+// ናይ ደረጃ ትርጉማት ቅድሚት ይሰርሑ
+Object.assign(reverseTranslations, reverseRatings);
+
 (() => {
   const languageSelect = document.getElementById("languageSelect");
 
-  if (!languageSelect) return;
+  if (!languageSelect) {
+    console.warn("Language selector #languageSelect was not found.");
+    return;
+  }
 
   const originalText = new WeakMap();
+  const lastAppliedText = new WeakMap();
+
   const originalAttributes = new WeakMap();
+  const lastAppliedAttributes = new WeakMap();
 
   let currentLanguage =
     localStorage.getItem("schoolLanguage") || "en";
+
+  if (currentLanguage !== "en" && currentLanguage !== "ti") {
+    currentLanguage = "en";
+  }
+
+  function getTranslation(text) {
+    if (currentLanguage === "ti") {
+      return translations[text] || text;
+    }
+
+    return reverseTranslations[text] || text;
+  }
 
   function translateTextNode(node) {
     const parent = node.parentElement;
@@ -133,8 +171,18 @@ const reverseRatings = {
       return;
     }
 
+    const currentValue = node.nodeValue;
+
     if (!originalText.has(node)) {
-      originalText.set(node, node.nodeValue);
+      originalText.set(node, currentValue);
+    } else {
+      const lastValue = lastAppliedText.get(node);
+
+      // እቲ ኣፕ ባዕሉ ንጽሑፍ እንተቐይሩ፣
+      // እቲ ሓድሽ ጽሑፍ ከም መበገሲ ንወስዶ።
+      if (lastValue !== undefined && currentValue !== lastValue) {
+        originalText.set(node, currentValue);
+      }
     }
 
     const original = originalText.get(node);
@@ -142,21 +190,59 @@ const reverseRatings = {
 
     if (!trimmed) return;
 
-    let translated;
-
-    if (currentLanguage === "ti") {
-      translated = translations[trimmed] || trimmed;
-    } else {
-      translated = reverseRatings[trimmed] || trimmed;
-    }
+    const translated = getTranslation(trimmed);
 
     const start = original.match(/^\s*/)[0];
     const end = original.match(/\s*$/)[0];
+
     const nextValue = start + translated + end;
 
     if (node.nodeValue !== nextValue) {
+      lastAppliedText.set(node, nextValue);
       node.nodeValue = nextValue;
+    } else {
+      lastAppliedText.set(node, nextValue);
     }
+  }
+
+  function translateAttribute(element, attribute) {
+    if (!element.hasAttribute(attribute)) return;
+
+    let saved = originalAttributes.get(element);
+
+    if (!saved) {
+      saved = {};
+      originalAttributes.set(element, saved);
+    }
+
+    let lastSaved = lastAppliedAttributes.get(element);
+
+    if (!lastSaved) {
+      lastSaved = {};
+      lastAppliedAttributes.set(element, lastSaved);
+    }
+
+    const currentValue = element.getAttribute(attribute);
+
+    if (saved[attribute] === undefined) {
+      saved[attribute] = currentValue;
+    } else if (
+      lastSaved[attribute] !== undefined &&
+      currentValue !== lastSaved[attribute]
+    ) {
+      // እቲ ኣፕ ነቲ attribute እንተቐይርዎ
+      // እቲ ሓድሽ ጽሑፍ ንወስዶ።
+      saved[attribute] = currentValue;
+    }
+
+    const original = saved[attribute];
+    const translated = getTranslation(original);
+
+    if (currentValue !== translated) {
+      element.setAttribute(attribute, translated);
+    }
+
+    lastSaved[attribute] = translated;
   }
 
   function translateElement(element) {
@@ -167,31 +253,16 @@ const reverseRatings = {
 
     if (element.nodeType !== Node.ELEMENT_NODE) return;
 
-    ["placeholder", "title"].forEach(attribute => {
-      if (!element.hasAttribute(attribute)) return;
+    // ኣብ ውሽጢ ናይ ኮድ ክፋላት ትርጉም ኣይንገብርን።
+    if (
+      ["SCRIPT", "STYLE", "NOSCRIPT"].includes(element.tagName)
+    ) {
+      return;
+    }
 
-      if (!originalAttributes.has(element)) {
-        originalAttributes.set(element, {});
-      }
-
-      const saved = originalAttributes.get(element);
-
-      if (saved[attribute] === undefined) {
-        saved[attribute] = element.getAttribute(attribute);
-      }
-
-      const original = saved[attribute];
-      let translated;
-
-      if (currentLanguage === "ti") {
-        translated = translations[original] || original;
-      } else {
-        translated = original;
-      }
-
-      if (element.getAttribute(attribute) !== translated) {
-        element.setAttribute(attribute, translated);
-      }
+    // እዞም attributes ዝርአዩ ጽሑፋት ጥራይ ይትርጎሙ።
+    ["placeholder", "title", "aria-label"].forEach(attribute => {
+      translateAttribute(element, attribute);
     });
 
     Array.from(element.childNodes).forEach(translateElement);
@@ -209,6 +280,10 @@ const reverseRatings = {
   languageSelect.addEventListener("change", () => {
     currentLanguage = languageSelect.value;
 
+    if (currentLanguage !== "en" && currentLanguage !== "ti") {
+      currentLanguage = "en";
+    }
+
     localStorage.setItem("schoolLanguage", currentLanguage);
 
     applyLanguage();
@@ -216,14 +291,21 @@ const reverseRatings = {
 
   const observer = new MutationObserver(mutations => {
     mutations.forEach(mutation => {
-      mutation.addedNodes.forEach(translateElement);
+      if (mutation.type === "childList") {
+        mutation.addedNodes.forEach(node => {
+          translateElement(node);
+        });
+      }
 
       if (mutation.type === "characterData") {
         translateTextNode(mutation.target);
       }
 
       if (mutation.type === "attributes") {
-        translateElement(mutation.target);
+        translateAttribute(
+          mutation.target,
+          mutation.attributeName
+        );
       }
     });
   });
@@ -233,7 +315,11 @@ const reverseRatings = {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["placeholder", "title"]
+    attributeFilter: [
+      "placeholder",
+      "title",
+      "aria-label"
+    ]
   });
 
   applyLanguage();
