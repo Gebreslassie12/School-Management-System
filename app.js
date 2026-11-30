@@ -1057,16 +1057,15 @@ async function loadAttendanceNames() {
       <option value="">Select a name</option>
       ${people.map(person => `
         <option value="${escapeHTML(person.id)}"
-          data-name="${escapeHTML(person.name)}"
+          data-name="${escapeHTML(person.name || "")}"
           data-code="${escapeHTML(person.code || "")}">
-          ${escapeHTML(person.name)}
+          ${escapeHTML(person.name || "Unnamed")}
           ${person.code ? " — " + escapeHTML(person.code) : ""}
         </option>
       `).join("")}
     `;
-
   } catch (error) {
-    console.error(error);
+    console.error("Attendance names error:", error);
     select.innerHTML = `<option value="">Could not load names.</option>`;
   }
 }
@@ -1074,34 +1073,61 @@ async function loadAttendanceNames() {
 async function saveAttendance() {
   if (attendanceSaving) return;
 
-  const type = $("#attendanceType").value;
+  const type = $("#attendanceType")?.value;
   const personSelect = $("#attendancePerson");
-  const selectedOption = personSelect.options[personSelect.selectedIndex];
+  const selectedOption = personSelect?.options[personSelect.selectedIndex];
 
-  const personId = personSelect.value;
+  const personId = personSelect?.value;
   const personName = selectedOption?.dataset.name || "";
   const personCode = selectedOption?.dataset.code || "";
-  const date = $("#attendanceDate").value;
-  const status = $("#attendanceStatus").value;
+  const date = $("#attendanceDate")?.value;
+  const status = $("#attendanceStatus")?.value;
 
   const message = $("#attendanceMessage");
   const button = $("#saveAttendanceButton");
 
+  if (!type || !["students", "teachers"].includes(type)) {
+    if (message) message.textContent = "Please select a valid person type.";
+    return;
+  }
+
   if (!personId) {
-    message.textContent = "Please select a student or teacher.";
+    if (message) message.textContent = "Please select a student or teacher.";
     return;
   }
 
   if (!date) {
-    message.textContent = "Please select a date.";
+    if (message) message.textContent = "Please select a date.";
+    return;
+  }
+
+  if (!status) {
+    if (message) message.textContent = "Please select an attendance status.";
     return;
   }
 
   attendanceSaving = true;
-  button.disabled = true;
-  button.textContent = "Saving...";
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Saving...";
+  }
 
   try {
+    const existing = await getRecords("attendance");
+
+    const duplicate = existing.find(record =>
+      String(record.personId) === String(personId) &&
+      String(record.personType) === String(type) &&
+      String(record.date) === String(date)
+    );
+
+    if (duplicate) {
+      if (message) {
+        message.textContent = "Attendance for this person on this date already exists.";
+      }
+      return;
+    }
+
     await addRecord("attendance", {
       personId,
       name: personName,
@@ -1111,17 +1137,21 @@ async function saveAttendance() {
       status
     });
 
-    message.textContent = "Attendance saved successfully!";
+    if (message) message.textContent = "Attendance saved successfully!";
+
     await loadAttendanceRecords();
+    if (personSelect) personSelect.value = "";
 
   } catch (error) {
     console.error(error);
-    message.textContent = "Error: " + error.message;
+    if (message) message.textContent = "Error: " + error.message;
 
   } finally {
     attendanceSaving = false;
-    button.disabled = false;
-    button.textContent = "Save Attendance";
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Save Attendance";
+    }
   }
 }
 
@@ -1139,28 +1169,35 @@ async function loadAttendanceRecords() {
       return;
     }
 
-    records.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    records.sort((a, b) =>
+      String(b.date || "").localeCompare(String(a.date || ""))
+    );
 
     element.innerHTML = `
       <h3>Attendance Records</h3>
       ${records.map(record => `
         <div class="panel">
-          <strong>${escapeHTML(record.name)}</strong>
-          <p>${escapeHTML(record.personType === "teachers" ? "Teacher" : "Student")}
+          <strong>${escapeHTML(record.name || "")}</strong>
+          <p>
+            ${escapeHTML(
+              record.personType === "teachers" ? "Teacher" : "Student"
+            )}
             ${record.code ? " — " + escapeHTML(record.code) : ""}
           </p>
-          <p>Date: ${escapeHTML(record.date)}</p>
-          <p>Status: ${escapeHTML(record.status)}</p>
-          <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">Delete</button>
+          <p>Date: ${escapeHTML(record.date || "")}</p>
+          <p>Status: ${escapeHTML(record.status || "")}</p>
+          <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">
+            Delete
+          </button>
         </div>
       `).join("")}
     `;
-
   } catch (error) {
     console.error(error);
     element.textContent = "Unable to load attendance records.";
   }
 }
+
 
 /* EXAMS & RESULTS */
 
@@ -1175,14 +1212,17 @@ async function loadExamClasses() {
     select.innerHTML = `
       <option value="">Select Class</option>
       ${classes.map(item => `
-        <option value="${escapeHTML(item.name)}">${escapeHTML(item.name)}</option>
+        <option value="${escapeHTML(item.name || "")}">
+          ${escapeHTML(item.name || "")}
+        </option>
       `).join("")}
     `;
 
     if (!classes.length) {
-      select.innerHTML = `<option value="">No classes found. Register a class first.</option>`;
+      select.innerHTML = `
+        <option value="">No classes found. Register a class first.</option>
+      `;
     }
-
   } catch (error) {
     console.error(error);
     select.innerHTML = `<option value="">Unable to load classes</option>`;
@@ -1193,28 +1233,31 @@ async function loadExamClasses() {
 async function saveExam() {
   if (examSaving) return;
 
-  const name = $("#examName").value.trim();
-  const className = $("#examClass").value;
-  const subject = $("#examSubject").value.trim();
-  const date = $("#examDate").value;
-  const totalMarks = Number($("#examTotalMarks").value);
+  const name = $("#examName")?.value.trim();
+  const className = $("#examClass")?.value;
+  const subject = $("#examSubject")?.value.trim();
+  const date = $("#examDate")?.value;
+  const totalMarksValue = $("#examTotalMarks")?.value;
+  const totalMarks = Number(totalMarksValue);
 
   const message = $("#examMessage");
   const button = $("#saveExamButton");
 
-  if (!name || !className || !subject || !date || !$("#examTotalMarks").value) {
-    message.textContent = "Please complete all examination fields.";
+  if (!name || !className || !subject || !date || totalMarksValue === "") {
+    if (message) message.textContent = "Please complete all examination fields.";
     return;
   }
 
   if (!Number.isFinite(totalMarks) || totalMarks <= 0) {
-    message.textContent = "Total marks must be greater than zero.";
+    if (message) message.textContent = "Total marks must be greater than zero.";
     return;
   }
 
   examSaving = true;
-  button.disabled = true;
-  button.textContent = "Saving...";
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Saving...";
+  }
 
   try {
     await addRecord("exams", {
@@ -1225,7 +1268,7 @@ async function saveExam() {
       totalMarks
     });
 
-    message.textContent = "Examination created successfully!";
+    if (message) message.textContent = "Examination created successfully!";
 
     $("#examName").value = "";
     $("#examClass").value = "";
@@ -1238,12 +1281,14 @@ async function saveExam() {
 
   } catch (error) {
     console.error(error);
-    message.textContent = "Error: " + error.message;
+    if (message) message.textContent = "Error: " + error.message;
 
   } finally {
     examSaving = false;
-    button.disabled = false;
-    button.textContent = "Create Exam";
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Create Exam";
+    }
   }
 }
 
@@ -1262,18 +1307,22 @@ async function loadExams() {
       return;
     }
 
-    exams.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    exams.sort((a, b) =>
+      String(b.date || "").localeCompare(String(a.date || ""))
+    );
 
     element.innerHTML = exams.map(exam => `
       <div class="panel">
-        <h3>${escapeHTML(exam.name)}</h3>
-        <p><strong>Class:</strong> ${escapeHTML(exam.className)}</p>
-        <p><strong>Subject:</strong> ${escapeHTML(exam.subject)}</p>
-        <p><strong>Date:</strong> ${escapeHTML(exam.date)}</p>
-        <p><strong>Total Marks:</strong> ${escapeHTML(exam.totalMarks)}</p>
+        <h3>${escapeHTML(exam.name || "")}</h3>
+        <p><strong>Class:</strong> ${escapeHTML(exam.className || "")}</p>
+        <p><strong>Subject:</strong> ${escapeHTML(exam.subject || "")}</p>
+        <p><strong>Date:</strong> ${escapeHTML(exam.date || "")}</p>
+        <p><strong>Total Marks:</strong> ${escapeHTML(exam.totalMarks ?? "")}</p>
+
         <button onclick="selectExamForResults('${escapeHTML(exam.id)}')">
           Enter Results
         </button>
+
         <button onclick="removeExam('${escapeHTML(exam.id)}')">
           Delete Exam
         </button>
@@ -1291,23 +1340,44 @@ async function loadExamOptions() {
   const resultSelect = $("#resultExam");
   const filterSelect = $("#filterResultsExam");
 
-  if (!resultSelect || !filterSelect) return;
-
   try {
     const exams = await getRecords("exams");
 
     const options = exams.map(exam => `
       <option value="${escapeHTML(exam.id)}">
-        ${escapeHTML(exam.name)} - ${escapeHTML(exam.className)} - ${escapeHTML(exam.subject)}
+        ${escapeHTML(exam.name || "")} -
+        ${escapeHTML(exam.className || "")} -
+        ${escapeHTML(exam.subject || "")}
       </option>
     `).join("");
 
-    resultSelect.innerHTML = `<option value="">Select an examination</option>${options}`;
-    filterSelect.innerHTML = `<option value="">All examinations</option>${options}`;
+    if (resultSelect) {
+      resultSelect.innerHTML =
+        `<option value="">Select an examination</option>${options}`;
+    }
+
+    if (filterSelect) {
+      const previousValue = filterSelect.value;
+      filterSelect.innerHTML =
+        `<option value="">All examinations</option>${options}`;
+
+      if (exams.some(exam => String(exam.id) === String(previousValue))) {
+        filterSelect.value = previousValue;
+      }
+    }
 
   } catch (error) {
     console.error(error);
-    resultSelect.innerHTML = `<option value="">Unable to load examinations</option>`;
+
+    if (resultSelect) {
+      resultSelect.innerHTML =
+        `<option value="">Unable to load examinations</option>`;
+    }
+
+    if (filterSelect) {
+      filterSelect.innerHTML =
+        `<option value="">Unable to load examinations</option>`;
+    }
   }
 }
 
@@ -1319,8 +1389,11 @@ async function selectExamForResults(examId) {
   select.value = examId;
   await loadExamDetails();
 
-  $("#resultMarks").focus();
-  $("#resultStudent").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("#resultMarks")?.focus();
+  $("#resultStudent")?.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
 }
 
 /* Load exam details and student names */
@@ -1329,9 +1402,12 @@ async function loadExamDetails() {
   const info = $("#selectedExamInfo");
   const studentSelect = $("#resultStudent");
 
-  if (!examId || !info || !studentSelect) {
+  if (!examId) {
     if (info) info.innerHTML = "";
-    if (studentSelect) studentSelect.innerHTML = `<option value="">Select an examination first</option>`;
+    if (studentSelect) {
+      studentSelect.innerHTML =
+        `<option value="">Select an examination first</option>`;
+    }
     return;
   }
 
@@ -1341,34 +1417,46 @@ async function loadExamDetails() {
       getRecords("students")
     ]);
 
-    const exam = exams.find(item => String(item.id) === String(examId));
+    const exam = exams.find(item =>
+      String(item.id) === String(examId)
+    );
 
     if (!exam) {
-      info.textContent = "Examination not found.";
+      if (info) info.textContent = "Examination not found.";
       return;
     }
 
-    info.innerHTML = `
-      <div class="panel">
-        <p><strong>Exam:</strong> ${escapeHTML(exam.name)}</p>
-        <p><strong>Class:</strong> ${escapeHTML(exam.className)}</p>
-        <p><strong>Subject:</strong> ${escapeHTML(exam.subject)}</p>
-        <p><strong>Total Marks:</strong> ${escapeHTML(exam.totalMarks)}</p>
-      </div>
-    `;
+    if (info) {
+      info.innerHTML = `
+        <div class="panel">
+          <p><strong>Exam:</strong> ${escapeHTML(exam.name || "")}</p>
+          <p><strong>Class:</strong> ${escapeHTML(exam.className || "")}</p>
+          <p><strong>Subject:</strong> ${escapeHTML(exam.subject || "")}</p>
+          <p><strong>Date:</strong> ${escapeHTML(exam.date || "")}</p>
+          <p><strong>Total Marks:</strong> ${escapeHTML(exam.totalMarks ?? "")}</p>
+        </div>
+      `;
+    }
 
-    if (!students.length) {
-      studentSelect.innerHTML = `<option value="">No students registered. Register students first.</option>`;
+    const classStudents = students.filter(student =>
+      !student.className ||
+      String(student.className).trim().toLowerCase() ===
+      String(exam.className).trim().toLowerCase()
+    );
+
+    if (!classStudents.length) {
+      studentSelect.innerHTML =
+        `<option value="">No students found in this class.</option>`;
       return;
     }
 
     studentSelect.innerHTML = `
       <option value="">Select Student</option>
-      ${students.map(student => `
+      ${classStudents.map(student => `
         <option value="${escapeHTML(student.id)}"
-          data-name="${escapeHTML(student.name)}"
+          data-name="${escapeHTML(student.name || "")}"
           data-code="${escapeHTML(student.code || "")}">
-          ${escapeHTML(student.name)}
+          ${escapeHTML(student.name || "Unnamed")}
           ${student.code ? " — " + escapeHTML(student.code) : ""}
         </option>
       `).join("")}
@@ -1376,18 +1464,28 @@ async function loadExamDetails() {
 
   } catch (error) {
     console.error(error);
-    info.textContent = "Unable to load examination details.";
-    studentSelect.innerHTML = `<option value="">Unable to load students</option>`;
+
+    if (info) info.textContent = "Unable to load examination details.";
+
+    if (studentSelect) {
+      studentSelect.innerHTML =
+        `<option value="">Unable to load students</option>`;
+    }
   }
 }
 
+
 /* Calculate student grade */
 function calculateGrade(percentage) {
-  if (percentage >= 90) return "A";
-  if (percentage >= 80) return "B";
-  if (percentage >= 70) return "C";
-  if (percentage >= 60) return "D";
-  if (percentage >= 50) return "E";
+  const value = Number(percentage);
+
+  if (!Number.isFinite(value)) return "N/A";
+  if (value >= 90) return "A";
+  if (value >= 80) return "B";
+  if (value >= 70) return "C";
+  if (value >= 60) return "D";
+  if (value >= 50) return "E";
+
   return "F";
 }
 
@@ -1395,41 +1493,46 @@ function calculateGrade(percentage) {
 async function saveResult() {
   if (resultSaving) return;
 
-  const examId = $("#resultExam").value;
+  const examId = $("#resultExam")?.value;
   const studentSelect = $("#resultStudent");
-  const studentOption = studentSelect.options[studentSelect.selectedIndex];
+  const studentOption = studentSelect?.options[studentSelect.selectedIndex];
 
-  const studentId = studentSelect.value;
+  const studentId = studentSelect?.value;
   const studentName = studentOption?.dataset.name || "";
   const studentCode = studentOption?.dataset.code || "";
-  const marksValue = $("#resultMarks").value;
+  const marksValue = $("#resultMarks")?.value;
   const marks = Number(marksValue);
 
   const message = $("#resultMessage");
   const button = $("#saveResultButton");
 
   if (!examId) {
-    message.textContent = "Please select an examination.";
+    if (message) message.textContent = "Please select an examination.";
     return;
   }
 
   if (!studentId) {
-    message.textContent = "Please select a student.";
+    if (message) message.textContent = "Please select a student.";
     return;
   }
 
   if (marksValue === "" || !Number.isFinite(marks) || marks < 0) {
-    message.textContent = "Please enter valid marks.";
+    if (message) message.textContent = "Please enter valid marks.";
     return;
   }
 
   resultSaving = true;
-  button.disabled = true;
-  button.textContent = editingResultId ? "Updating..." : "Saving...";
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = editingResultId ? "Updating..." : "Saving...";
+  }
 
   try {
     const exams = await getRecords("exams");
-    const exam = exams.find(item => String(item.id) === String(examId));
+    const exam = exams.find(item =>
+      String(item.id) === String(examId)
+    );
 
     if (!exam) {
       throw new Error("Selected examination was not found.");
@@ -1437,8 +1540,14 @@ async function saveResult() {
 
     const totalMarks = Number(exam.totalMarks);
 
+    if (!Number.isFinite(totalMarks) || totalMarks <= 0) {
+      throw new Error("The examination total marks are invalid.");
+    }
+
     if (marks > totalMarks) {
-      message.textContent = `Marks cannot be greater than ${totalMarks}.`;
+      if (message) {
+        message.textContent = `Marks cannot be greater than ${totalMarks}.`;
+      }
       return;
     }
 
@@ -1462,7 +1571,11 @@ async function saveResult() {
     if (editingResultId) {
       await updateRecord("results", editingResultId, resultData);
       editingResultId = null;
-      message.textContent = "Student result updated successfully!";
+
+      if (message) {
+        message.textContent = "Student result updated successfully!";
+      }
+
     } else {
       const existingResults = await getRecords("results");
 
@@ -1472,32 +1585,47 @@ async function saveResult() {
       );
 
       if (duplicate) {
-        message.textContent = "A result for this student and examination already exists. Use Edit to update it.";
+        if (message) {
+          message.textContent =
+            "A result for this student and examination already exists. Use Edit to update it.";
+        }
         return;
       }
 
       await addRecord("results", resultData);
-      message.textContent = "Student result saved successfully!";
+
+      if (message) {
+        message.textContent = "Student result saved successfully!";
+      }
     }
 
-    $("#resultMarks").value = "";
-    $("#resultStudent").value = "";
+    if ($("#resultMarks")) $("#resultMarks").value = "";
+    if ($("#resultStudent")) $("#resultStudent").value = "";
 
-    $("#saveResultButton").textContent = "Save Result";
-    $("#cancelResultEdit").style.display = "none";
+    if ($("#saveResultButton")) {
+      $("#saveResultButton").textContent = "Save Result";
+    }
+
+    if ($("#cancelResultEdit")) {
+      $("#cancelResultEdit").style.display = "none";
+    }
 
     await loadResults();
 
   } catch (error) {
     console.error(error);
-    message.textContent = "Error: " + error.message;
+    if (message) message.textContent = "Error: " + error.message;
 
   } finally {
     resultSaving = false;
-    button.disabled = false;
-    button.textContent = editingResultId ? "Update Result" : "Save Result";
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = editingResultId ? "Update Result" : "Save Result";
+    }
   }
 }
+
 
 /* Display results and calculate rank */
 async function loadResults() {
@@ -1507,15 +1635,14 @@ async function loadResults() {
   element.textContent = "Loading results...";
 
   try {
-    const [results, exams] = await Promise.all([
-      getRecords("results"),
-      getRecords("exams")
-    ]);
+    const results = await getRecords("results");
 
     const filterExamId = $("#filterResultsExam")?.value || "";
 
-    let filtered = filterExamId
-      ? results.filter(item => String(item.examId) === String(filterExamId))
+    const filtered = filterExamId
+      ? results.filter(item =>
+          String(item.examId) === String(filterExamId)
+        )
       : results;
 
     if (!filtered.length) {
@@ -1523,22 +1650,19 @@ async function loadResults() {
       return;
     }
 
-    filtered.sort((a, b) => {
-      const examCompare = String(a.examName || "").localeCompare(String(b.examName || ""));
-      if (examCompare !== 0) return examCompare;
-      return Number(b.percentage || 0) - Number(a.percentage || 0);
-    });
-
     const grouped = {};
 
     filtered.forEach(result => {
       const key = result.examId || "unknown";
+
       if (!grouped[key]) grouped[key] = [];
       grouped[key].push(result);
     });
 
-    element.innerHTML = Object.entries(grouped).map(([examId, group]) => {
-      group.sort((a, b) => Number(b.percentage || 0) - Number(a.percentage || 0));
+    element.innerHTML = Object.entries(grouped).map(([, group]) => {
+      group.sort((a, b) =>
+        Number(b.percentage || 0) - Number(a.percentage || 0)
+      );
 
       let previousPercentage = null;
       let currentRank = 0;
@@ -1546,7 +1670,10 @@ async function loadResults() {
       const rows = group.map((result, index) => {
         const percentage = Number(result.percentage || 0);
 
-        if (previousPercentage === null || percentage !== previousPercentage) {
+        if (
+          previousPercentage === null ||
+          percentage !== previousPercentage
+        ) {
           currentRank = index + 1;
         }
 
@@ -1555,12 +1682,12 @@ async function loadResults() {
         return `
           <tr>
             <td>${currentRank}</td>
-            <td>${escapeHTML(result.studentName)}</td>
+            <td>${escapeHTML(result.studentName || "")}</td>
             <td>${escapeHTML(result.studentCode || "")}</td>
-            <td>${escapeHTML(result.marks)}</td>
-            <td>${escapeHTML(result.totalMarks)}</td>
+            <td>${escapeHTML(result.marks ?? "")}</td>
+            <td>${escapeHTML(result.totalMarks ?? "")}</td>
             <td>${percentage.toFixed(2)}%</td>
-            <td><strong>${escapeHTML(result.grade)}</strong></td>
+            <td><strong>${escapeHTML(result.grade || "")}</strong></td>
             <td>
               <button onclick="editResult('${escapeHTML(result.id)}')">Edit</button>
               <button onclick="removeRecord('${escapeHTML(result.id)}','results')">Delete</button>
@@ -1607,11 +1734,15 @@ async function loadResults() {
   }
 }
 
+
 /* Edit saved result */
 async function editResult(id) {
   try {
     const results = await getRecords("results");
-    const record = results.find(item => String(item.id) === String(id));
+
+    const record = results.find(item =>
+      String(item.id) === String(id)
+    );
 
     if (!record) {
       alert("Result not found.");
@@ -1630,9 +1761,13 @@ async function editResult(id) {
 
     $("#saveResultButton").textContent = "Update Result";
     $("#cancelResultEdit").style.display = "inline-block";
-    $("#resultMessage").textContent = "Edit the marks and click Update Result.";
+    $("#resultMessage").textContent =
+      "Edit the marks and click Update Result.";
 
-    $("#resultExam").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("#resultExam").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
 
   } catch (error) {
     console.error(error);
@@ -1645,10 +1780,20 @@ function cancelResultEdit() {
 
   if ($("#resultMarks")) $("#resultMarks").value = "";
   if ($("#resultStudent")) $("#resultStudent").value = "";
-  if ($("#saveResultButton")) $("#saveResultButton").textContent = "Save Result";
-  if ($("#cancelResultEdit")) $("#cancelResultEdit").style.display = "none";
-  if ($("#resultMessage")) $("#resultMessage").textContent = "";
+
+  if ($("#saveResultButton")) {
+    $("#saveResultButton").textContent = "Save Result";
+  }
+
+  if ($("#cancelResultEdit")) {
+    $("#cancelResultEdit").style.display = "none";
+  }
+
+  if ($("#resultMessage")) {
+    $("#resultMessage").textContent = "";
+  }
 }
+
 
 /* Delete an examination and its related results */
 async function removeExam(examId) {
@@ -1661,8 +1806,8 @@ async function removeExam(examId) {
   try {
     const results = await getRecords("results");
 
-    const relatedResults = results.filter(
-      result => String(result.examId) === String(examId)
+    const relatedResults = results.filter(result =>
+      String(result.examId) === String(examId)
     );
 
     for (const result of relatedResults) {
@@ -1682,6 +1827,7 @@ async function removeExam(examId) {
     alert("Unable to delete examination: " + error.message);
   }
 }
+
 
 /* DELETE RECORDS */
 
@@ -1708,7 +1854,6 @@ async function removeRecord(id, collectionName) {
 }
 
 
-
 /* REPORTS */
 
 function changeReportType() {
@@ -1720,8 +1865,10 @@ function changeReportType() {
   filters.style.display = type === "overview" ? "none" : "block";
 
   const output = $("#reportOutput");
+
   if (output) {
-    output.innerHTML = "<p>Click Generate Report to create the selected report.</p>";
+    output.innerHTML =
+      "<p>Click Generate Report to create the selected report.</p>";
   }
 
   const message = $("#reportMessage");
@@ -1746,10 +1893,16 @@ function getReportDateRange() {
   };
 }
 
-function generateOverviewReport(output) {
-  output.innerHTML = "<p>Loading school overview...</p>";
-
-  return Promise.all([
+async function generateOverviewReport(output) {
+  const [
+    students,
+    teachers,
+    classes,
+    attendance,
+    exams,
+    results,
+    performance
+  ] = await Promise.all([
     getRecords("students"),
     getRecords("teachers"),
     getRecords("classes"),
@@ -1757,29 +1910,28 @@ function generateOverviewReport(output) {
     getRecords("exams"),
     getRecords("results"),
     getRecords("performance")
-  ]).then(([students, teachers, classes, attendance, exams, results, performance]) => {
-    output.innerHTML = `
-      <h2 style="text-align:center;">SCHOOL OVERVIEW REPORT</h2>
-      <p><strong>Generated:</strong> ${escapeHTML(getLocalDate())}</p>
+  ]);
 
-      <table>
-        <thead>
-          <tr><th>Category</th><th>Total Records</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Students</td><td>${students.length}</td></tr>
-          <tr><td>Teachers</td><td>${teachers.length}</td></tr>
-          <tr><td>Classes</td><td>${classes.length}</td></tr>
-          <tr><td>Attendance Records</td><td>${attendance.length}</td></tr>
-          <tr><td>Examinations</td><td>${exams.length}</td></tr>
-          <tr><td>Student Results</td><td>${results.length}</td></tr>
-          <tr><td>Teacher Evaluations</td><td>${performance.length}</td></tr>
-        </tbody>
-      </table>
-    `;
-  });
+  output.innerHTML = `
+    <h2 style="text-align:center;">SCHOOL OVERVIEW REPORT</h2>
+    <p><strong>Generated:</strong> ${escapeHTML(getLocalDate())}</p>
+
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Total Records</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Students</td><td>${students.length}</td></tr>
+        <tr><td>Teachers</td><td>${teachers.length}</td></tr>
+        <tr><td>Classes</td><td>${classes.length}</td></tr>
+        <tr><td>Attendance Records</td><td>${attendance.length}</td></tr>
+        <tr><td>Examinations</td><td>${exams.length}</td></tr>
+        <tr><td>Student Results</td><td>${results.length}</td></tr>
+        <tr><td>Teacher Evaluations</td><td>${performance.length}</td></tr>
+      </tbody>
+    </table>
+  `;
 }
-
 
 
 async function generateAttendanceReport(output, fromDate, toDate) {
@@ -1818,27 +1970,15 @@ async function generateAttendanceReport(output, fromDate, toDate) {
       `).join("");
 
     return `
-      <h2 style="text-align:center;">${title}</h2>
+      <h2 style="text-align:center;">${escapeHTML(title)}</h2>
 
       <h3>Attendance Summary</h3>
       <table>
         <tbody>
-          <tr>
-            <th>Total Records</th>
-            <td>${sectionRecords.length}</td>
-          </tr>
-          <tr>
-            <th>Present</th>
-            <td>${countStatus("Present")}</td>
-          </tr>
-          <tr>
-            <th>Absent</th>
-            <td>${countStatus("Absent")}</td>
-          </tr>
-          <tr>
-            <th>Late</th>
-            <td>${countStatus("Late")}</td>
-          </tr>
+          <tr><th>Total Records</th><td>${sectionRecords.length}</td></tr>
+          <tr><th>Present</th><td>${countStatus("Present")}</td></tr>
+          <tr><th>Absent</th><td>${countStatus("Absent")}</td></tr>
+          <tr><th>Late</th><td>${countStatus("Late")}</td></tr>
         </tbody>
       </table>
 
@@ -1855,9 +1995,7 @@ async function generateAttendanceReport(output, fromDate, toDate) {
           </thead>
           <tbody>
             ${sectionRows || `
-              <tr>
-                <td colspan="4">No attendance records found.</td>
-              </tr>
+              <tr><td colspan="4">No attendance records found.</td></tr>
             `}
           </tbody>
         </table>
@@ -1889,6 +2027,8 @@ async function generateAttendanceReport(output, fromDate, toDate) {
   `;
 }
 
+
+/* Examination results report */
 async function generateResultsReport(output, fromDate, toDate) {
   const results = await getRecords("results");
 
@@ -1897,6 +2037,7 @@ async function generateResultsReport(output, fromDate, toDate) {
   );
 
   const rows = filtered
+    .slice()
     .sort((a, b) =>
       String(a.examName || "").localeCompare(String(b.examName || ""))
     )
@@ -1922,6 +2063,7 @@ async function generateResultsReport(output, fromDate, toDate) {
 
   output.innerHTML = `
     <h2 style="text-align:center;">EXAMINATION RESULTS REPORT</h2>
+
     <p>
       <strong>Period:</strong>
       ${escapeHTML(fromDate || "All dates")} to
@@ -1948,9 +2090,7 @@ async function generateResultsReport(output, fromDate, toDate) {
         </thead>
         <tbody>
           ${rows || `
-            <tr>
-              <td colspan="9">No examination results found.</td>
-            </tr>
+            <tr><td colspan="9">No examination results found.</td></tr>
           `}
         </tbody>
       </table>
@@ -1958,6 +2098,8 @@ async function generateResultsReport(output, fromDate, toDate) {
   `;
 }
 
+
+/* Teacher performance report */
 async function generatePerformanceReport(output, fromDate, toDate) {
   const records = await getRecords("performance");
 
@@ -1966,6 +2108,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
   );
 
   const rows = filtered
+    .slice()
     .sort((a, b) =>
       String(b.date || "").localeCompare(String(a.date || ""))
     )
@@ -1992,6 +2135,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
 
   output.innerHTML = `
     <h2 style="text-align:center;">TEACHER PERFORMANCE REPORT</h2>
+
     <p>
       <strong>Period:</strong>
       ${escapeHTML(fromDate || "All dates")} to
@@ -2016,9 +2160,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
         </thead>
         <tbody>
           ${rows || `
-            <tr>
-              <td colspan="7">No teacher evaluations found.</td>
-            </tr>
+            <tr><td colspan="7">No teacher evaluations found.</td></tr>
           `}
         </tbody>
       </table>
@@ -2026,6 +2168,269 @@ async function generatePerformanceReport(output, fromDate, toDate) {
   `;
 }
 
+
+/* Examination Mark List helpers */
+
+function getMarkListCategory(examName) {
+  const name = String(examName || "").toLowerCase().trim();
+
+  if (/short\s*test\s*1|test\s*1|st\s*1/.test(name)) return "short1";
+  if (/short\s*test\s*2|test\s*2|st\s*2/.test(name)) return "short2";
+  if (/short\s*test\s*3|test\s*3|st\s*3/.test(name)) return "short3";
+  if (/activit/.test(name)) return "activity";
+  if (/home\s*work|homework|assignment/.test(name)) return "homework";
+  if (/mid\s*(term\s*)?exam|mid\s*examination/.test(name)) return "mid";
+  if (/final\s*(term\s*)?exam|final\s*examination/.test(name)) return "final";
+
+  return "other";
+}
+
+function getMarkListBand(percentage) {
+  const value = Number(percentage);
+
+  if (!Number.isFinite(value)) return "N/A";
+  if (value < 50) return "Below 50%";
+  if (value <= 75) return "50–75%";
+  if (value <= 85) return "76–85%";
+
+  return "Above 85%";
+}
+
+function calculateMarkListRemark(percentage) {
+  const value = Number(percentage);
+
+  if (!Number.isFinite(value)) return "N/A";
+  if (value < 50) return "Needs Improvement";
+  if (value <= 75) return "Satisfactory";
+  if (value <= 85) return "Good";
+
+  return "Very Good";
+}
+
+function getStudentSexLabel(sex) {
+  const value = String(sex || "").trim().toLowerCase();
+
+  if (["m", "male", "ተባ"].includes(value)) return "M (ተባ)";
+  if (["f", "female", "ኣነ"].includes(value)) return "F (ኣነ)";
+
+  return sex || "";
+}
+
+function findStudentMark(results, studentId, category) {
+  const matches = results.filter(result =>
+    String(result.studentId) === String(studentId) &&
+    getMarkListCategory(result.examName) === category
+  );
+
+  if (!matches.length) return null;
+
+  matches.sort((a, b) =>
+    String(b.examDate || "").localeCompare(String(a.examDate || ""))
+  );
+
+  return matches[0];
+}
+
+function getWeightedMark(result, weight) {
+  if (!result) return 0;
+
+  const marks = Number(result.marks);
+  const total = Number(result.totalMarks);
+
+  if (!Number.isFinite(marks) || !Number.isFinite(total) || total <= 0) {
+    return 0;
+  }
+
+  return (marks / total) * weight;
+}
+
+
+/* Generate consolidated Examination Mark List */
+async function generateMarkListReport(output, fromDate, toDate) {
+  const [students, results] = await Promise.all([
+    getRecords("students"),
+    getRecords("results")
+  ]);
+
+  const className = $("#markListClass")?.value || "";
+  const subject = $("#markListSubject")?.value?.trim() || "";
+
+  let filteredResults = results.filter(result =>
+    reportDateMatches(result.examDate, fromDate, toDate)
+  );
+
+  if (className) {
+    filteredResults = filteredResults.filter(result =>
+      String(result.className || "").trim().toLowerCase() ===
+      className.trim().toLowerCase()
+    );
+  }
+
+  if (subject) {
+    filteredResults = filteredResults.filter(result =>
+      String(result.subject || "").trim().toLowerCase() ===
+      subject.toLowerCase()
+    );
+  }
+
+  if (!filteredResults.length) {
+    output.innerHTML = `
+      <h2 style="text-align:center;">EXAMINATION MARK LIST</h2>
+      <p>No examination results match the selected filters.</p>
+    `;
+    return;
+  }
+
+  const matchingStudents = students.filter(student => {
+    if (!className) return true;
+
+    return String(student.className || "").trim().toLowerCase() ===
+      className.trim().toLowerCase();
+  });
+
+  const groupedResults = {};
+
+  filteredResults.forEach(result => {
+    const key = [
+      result.className || "",
+      result.subject || ""
+    ].join("|||");
+
+    if (!groupedResults[key]) groupedResults[key] = [];
+    groupedResults[key].push(result);
+  });
+
+  const sections = Object.values(groupedResults).map(group => {
+    const first = group[0];
+
+    const groupStudents = matchingStudents.filter(student =>
+      String(student.className || "").trim().toLowerCase() ===
+      String(first.className || "").trim().toLowerCase()
+    );
+
+    const rows = groupStudents.map((student, index) => {
+      const get = category =>
+        findStudentMark(group, student.id, category);
+
+      const short1 = get("short1");
+      const short2 = get("short2");
+      const short3 = get("short3");
+      const activity = get("activity");
+      const homework = get("homework");
+      const mid = get("mid");
+      const finalExam = get("final");
+
+      const st1Mark = getWeightedMark(short1, 5);
+      const st2Mark = getWeightedMark(short2, 5);
+      const st3Mark = getWeightedMark(short3, 5);
+      const activityMark = getWeightedMark(activity, 5);
+      const homeworkMark = getWeightedMark(homework, 5);
+      const midMark = getWeightedMark(mid, 25);
+
+      const continuousTotal =
+        st1Mark + st2Mark + st3Mark +
+        activityMark + homeworkMark + midMark;
+
+      const finalMark = getWeightedMark(finalExam, 50);
+      const grandTotal = continuousTotal + finalMark;
+
+      const grade = calculateGrade(grandTotal);
+      const remark = calculateMarkListRemark(grandTotal);
+
+      const sex = getStudentSexLabel(student.sex || student.gender);
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${escapeHTML(student.name || "")}</td>
+          <td>${escapeHTML(student.age ?? "")}</td>
+          <td>${escapeHTML(sex)}</td>
+          <td>${st1Mark.toFixed(2)}</td>
+          <td>${st2Mark.toFixed(2)}</td>
+          <td>${st3Mark.toFixed(2)}</td>
+          <td>${activityMark.toFixed(2)}</td>
+          <td>${homeworkMark.toFixed(2)}</td>
+          <td>${midMark.toFixed(2)}</td>
+          <td>${continuousTotal.toFixed(2)}</td>
+          <td>${finalMark.toFixed(2)}</td>
+          <td><strong>${grandTotal.toFixed(2)}</strong></td>
+          <td><strong>${grade}</strong></td>
+          <td>${escapeHTML(remark)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <section class="mark-list-section">
+        <h2 style="text-align:center;">EXAMINATION MARK LIST (መዋህለሊ ነጥቢ)</h2>
+
+        <div class="mark-list-info">
+          <p><strong>Class:</strong> ${escapeHTML(first.className || "")}</p>
+          <p><strong>Subject:</strong> ${escapeHTML(first.subject || "")}</p>
+          <p><strong>Period:</strong> ${escapeHTML(fromDate || "All dates")} to ${escapeHTML(toDate || "All dates")}</p>
+          <p><strong>Students:</strong> ${groupStudents.length}</p>
+        </div>
+
+        <div class="mark-list-table-wrap">
+          <table class="mark-list-table">
+            <thead>
+              <tr>
+                <th rowspan="2">No.</th>
+                <th rowspan="2">Name</th>
+                <th rowspan="2">Age</th>
+                <th rowspan="2">Sex</th>
+                <th colspan="7">Continuous Assessment (50%)</th>
+                <th rowspan="2">Final Exam (50%)</th>
+                <th rowspan="2">Total (100%)</th>
+                <th rowspan="2">Grade</th>
+                <th rowspan="2">Remark</th>
+              </tr>
+              <tr>
+                <th>Short Test 1 (5%)</th>
+                <th>Short Test 2 (5%)</th>
+                <th>Short Test 3 (5%)</th>
+                <th>Activity (5%)</th>
+                <th>Homework (5%)</th>
+                <th>Mid Exam (25%)</th>
+                <th>Subtotal (50%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || `
+                <tr><td colspan="15">No registered students found.</td></tr>
+              `}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mark-list-legend">
+          <h3>Classification / ደረጃ ነጥቢ</h3>
+          <p><strong>M:</strong> Male (ተባ) &nbsp; | &nbsp; <strong>F:</strong> Female (ኣነ)</p>
+          <p>
+            <strong>Below 50%:</strong> ትሕቲ 50% &nbsp; |
+            <strong>50–75%:</strong> 50–75% &nbsp; |
+            <strong>76–85%:</strong> 76–85% &nbsp; |
+            <strong>Above 85%:</strong> ልዕሊ 85%
+          </p>
+        </div>
+
+        <div class="mark-list-signatures">
+          <div>Subject Teacher: ____________________</div>
+          <div>Department Head: ____________________</div>
+          <div>School Director: ____________________</div>
+          <div>Date: ____________________</div>
+        </div>
+      </section>
+    `;
+  });
+
+  output.innerHTML = sections.join(`
+    <div style="page-break-after:always;"></div>
+  `);
+}
+
+
+/* Generate selected report */
 async function generateReport() {
   const output = $("#reportOutput");
   const message = $("#reportMessage");
@@ -2036,12 +2441,14 @@ async function generateReport() {
   const { fromDate, toDate } = getReportDateRange();
 
   if (fromDate && toDate && fromDate > toDate) {
-    message.textContent = "From Date cannot be later than To Date.";
+    if (message) {
+      message.textContent = "From Date cannot be later than To Date.";
+    }
     return;
   }
 
   output.innerHTML = "<p>Generating report...</p>";
-  message.textContent = "";
+  if (message) message.textContent = "";
 
   try {
     if (type === "overview") {
@@ -2050,19 +2457,28 @@ async function generateReport() {
       await generateAttendanceReport(output, fromDate, toDate);
     } else if (type === "results") {
       await generateResultsReport(output, fromDate, toDate);
+    } else if (type === "marklist") {
+      await generateMarkListReport(output, fromDate, toDate);
     } else if (type === "performance") {
       await generatePerformanceReport(output, fromDate, toDate);
+    } else {
+      throw new Error("Please select a valid report type.");
     }
 
-    message.textContent = "Report generated successfully.";
+    if (message) message.textContent = "Report generated successfully.";
 
   } catch (error) {
     console.error("Report error:", error);
     output.innerHTML = "<p>Unable to generate report.</p>";
-    message.textContent = "Error: " + error.message;
+
+    if (message) {
+      message.textContent = "Error: " + error.message;
+    }
   }
 }
 
+
+/* Share report */
 function getReportShareContent() {
   const output = $("#reportOutput");
 
@@ -2097,7 +2513,7 @@ function emailReport() {
 
   const body = encodeURIComponent(
     report.text +
-    "\n\nPlease find the report details above. For a PDF copy, attach the saved PDF file."
+    "\n\nFor a PDF copy, print the report and choose Save as PDF."
   );
 
   window.location.href = `mailto:?subject=${subject}&body=${body}`;
@@ -2118,10 +2534,8 @@ function telegramReport() {
   const report = getReportShareContent();
   if (!report) return;
 
-  const text = encodeURIComponent(report.text);
-
   window.open(
-    `https://t.me/share/url?url=&text=${text}`,
+    `https://t.me/share/url?url=&text=${encodeURIComponent(report.text)}`,
     "_blank",
     "noopener"
   );
@@ -2159,6 +2573,8 @@ async function shareReport() {
   }
 }
 
+
+/* Print report */
 function printReport() {
   const output = $("#reportOutput");
 
@@ -2174,74 +2590,146 @@ function printReport() {
     return;
   }
 
+  const isMarkList =
+    $("#reportType")?.value === "marklist";
+
+  const pageSize = isMarkList ? "A3 landscape" : "A4 landscape";
+
   printWindow.document.open();
 
   printWindow.document.write(`
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>School Report</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>LSAN WIN - School Report</title>
+
       <style>
         @page {
-          size: A4 landscape;
-          margin: 15mm;
+          size: ${pageSize};
+          margin: 10mm;
+        }
+
+        * {
+          box-sizing: border-box;
         }
 
         body {
           font-family: Arial, sans-serif;
-          color: #111;
-          font-size: 12px;
+          color: #111827;
+          font-size: 11px;
+          margin: 0;
+          line-height: 1.4;
         }
 
         h2 {
           text-align: center;
+          font-size: 18px;
+          margin: 8px 0 14px;
+        }
+
+        h3 {
+          font-size: 14px;
+          margin: 12px 0 7px;
         }
 
         table {
           width: 100%;
           border-collapse: collapse;
-          margin-top: 15px;
+          margin: 12px 0;
         }
 
         th, td {
-          border: 1px solid #333;
-          padding: 7px;
-          text-align: left;
+          border: 1px solid #374151;
+          padding: 6px;
+          text-align: center;
+          vertical-align: middle;
         }
 
         th {
-          background: #eee;
+          background: #e5e7eb;
+          font-weight: bold;
         }
 
         p {
-          line-height: 1.5;
+          margin: 5px 0;
+        }
+
+        .mark-list-section {
+          width: 100%;
+        }
+
+        .mark-list-info {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          gap: 8px;
+          margin: 10px 0;
+        }
+
+        .mark-list-table {
+          font-size: 9px;
+          table-layout: auto;
+        }
+
+        .mark-list-table th,
+        .mark-list-table td {
+          padding: 5px 3px;
+          white-space: nowrap;
+        }
+
+        .mark-list-legend {
+          border: 1px solid #555;
+          padding: 8px;
+          margin-top: 14px;
+        }
+
+        .mark-list-signatures {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 25px;
+          margin-top: 35px;
+        }
+
+        .mark-list-signatures div {
+          padding-top: 8px;
+        }
+
+        button {
+          padding: 9px 18px;
+          margin-bottom: 15px;
+          cursor: pointer;
         }
 
         @media screen {
           body {
-            max-width: 1100px;
+            max-width: 1500px;
             margin: 20px auto;
             padding: 20px;
-          }
-
-          button {
-            padding: 10px 20px;
-            margin-bottom: 15px;
           }
         }
 
         @media print {
           button {
-            display: none;
+            display: none !important;
           }
 
           tr {
             page-break-inside: avoid;
           }
+
+          .mark-list-section {
+            page-break-inside: avoid;
+          }
+
+          .mark-list-table {
+            font-size: 8px;
+          }
         }
       </style>
     </head>
+
     <body>
       <button onclick="window.print()">PRINT REPORT</button>
       ${output.innerHTML}
@@ -2254,39 +2742,68 @@ function printReport() {
 }
 
 
-
-
 /* APP INITIALIZATION AND GLOBAL HANDLERS */
 
 // Expose functions used by inline HTML onclick/onchange handlers.
 Object.assign(window, {
-  showPage, addStudent, addTeacher, addClass, removeRecord,
-  renderPerformanceAreas, addPerformanceArea, updatePerformanceScore,
-  savePerformance, editPerformance, cancelPerformanceEdit, printPerformance,
-  loadAttendanceNames, saveAttendance,
-  saveExam, loadExams, loadExamOptions, loadExamDetails, selectExamForResults,
-  saveResult, loadResults, editResult, cancelResultEdit, removeExam,
-  changeReportType, generateReport, printReport, emailReport,
-  whatsappReport, telegramReport, shareReport
+  showPage,
+  addStudent,
+  addTeacher,
+  addClass,
+  removeRecord,
+
+  renderPerformanceAreas,
+  addPerformanceArea,
+  updatePerformanceScore,
+  savePerformance,
+  editPerformance,
+  cancelPerformanceEdit,
+  printPerformance,
+
+  loadAttendanceNames,
+  saveAttendance,
+  loadAttendanceRecords,
+
+  loadExamClasses,
+  saveExam,
+  loadExams,
+  loadExamOptions,
+  loadExamDetails,
+  selectExamForResults,
+
+  saveResult,
+  loadResults,
+  editResult,
+  cancelResultEdit,
+  removeExam,
+
+  changeReportType,
+  generateReport,
+  printReport,
+  emailReport,
+  whatsappReport,
+  telegramReport,
+  shareReport
 });
 
-// Keep track of the signed-in user. When the app shell is available,
-// show the dashboard after authentication.
+
+// Restore authentication state and open the dashboard.
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
 
   const content = document.getElementById("content");
 
   if (user && content) {
-    // Replace the initial loading message after Firebase confirms the session.
     showPage("dashboard");
   } else if (!user && content) {
-    // No authenticated session is available. Keep the message explicit
-    // instead of leaving the application on its loading screen forever.
     content.innerHTML = `
-      <section class="card" style="max-width:600px;margin:30px auto;padding:24px;text-align:center;">
+      <section class="card"
+        style="max-width:600px;margin:30px auto;padding:24px;text-align:center;">
         <h2>Sign-in required</h2>
-        <p>Please sign in with your school account to use the School Management System.</p>
+        <p>
+          Please sign in with your school account to use the
+          School Management System.
+        </p>
       </section>
     `;
   }
