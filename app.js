@@ -61,8 +61,11 @@ const pages = {
     <h2>Student Management</h2>
     <div class="panel">
       <h3>Register Student</h3>
-      <input id="studentName" placeholder="Student full name">
-      <input id="studentId" placeholder="Student ID">
+      <label>Student Full Name</label><input id="studentName" placeholder="Student full name">
+      <label>Student ID</label><input id="studentId" placeholder="Student ID">
+      <label>Class</label><select id="studentClass"><option value="">Loading classes...</option></select>
+      <label>Age</label><input id="studentAge" type="number" min="1" max="100" placeholder="Age">
+      <label>Sex</label><select id="studentSex"><option value="">Select sex</option><option value="Male">Male</option><option value="Female">Female</option></select>
       <button onclick="addStudent()">Add Student</button>
       <p id="studentMessage"></p>
       <div id="studentList"></div>
@@ -306,6 +309,7 @@ const pages = {
         <option value="attendance">Attendance Report</option>
         <option value="results">Examination Results</option>
         <option value="performance">Teacher Performance</option>
+        <option value="marklist">Examination Mark List</option>
       </select>
 
       <div id="reportDateFilters">
@@ -369,7 +373,7 @@ function showPage(page, button) {
 
   if (button) button.classList.add("active");
 
-  if (page === "students") loadStudents();
+  if (page === "students") { loadStudents(); loadStudentClasses(); }
   if (page === "teachers") loadTeachers();
   if (page === "classes") loadClasses();
   if (page === "dashboard") loadDashboard();
@@ -487,18 +491,37 @@ async function saveRecord(collectionName, name, code, messageId, reloadFunction)
 }
 
 async function addStudent() {
-  const saved = await saveRecord(
-    "students",
-    $("#studentName").value,
-    $("#studentId").value,
-    "studentMessage",
-    loadStudents
-  );
-
-  if (saved) {
-    $("#studentName").value = "";
-    $("#studentId").value = "";
+  const name = $("#studentName")?.value.trim() || "";
+  const code = $("#studentId")?.value.trim() || "";
+  const className = $("#studentClass")?.value || "";
+  const ageValue = $("#studentAge")?.value || "";
+  const sex = $("#studentSex")?.value || "";
+  const message = $("#studentMessage");
+  if (!name || !code || !className || !ageValue || !sex) {
+    if (message) message.textContent = "Please complete all student fields.";
+    return;
   }
+  try {
+    await addRecord("students", { name, code, className, age: Number(ageValue), sex });
+    if (message) message.textContent = "Student registered successfully.";
+    ["#studentName", "#studentId", "#studentAge"].forEach(id => { const el=$(id); if(el) el.value=""; });
+    if($("#studentClass")) $("#studentClass").value="";
+    if($("#studentSex")) $("#studentSex").value="";
+    await loadStudents(); await loadDashboard();
+  } catch(error) {
+    console.error(error);
+    if(message) message.textContent = "Error: " + error.message;
+  }
+}
+
+async function loadStudentClasses() {
+  const select = $("#studentClass");
+  if (!select) return;
+  try {
+    const classes = await getRecords("classes");
+    select.innerHTML = `<option value="">Select Class</option>` + classes.map(c => `<option value="${escapeHTML(c.name||"")}">${escapeHTML(c.name||"")}</option>`).join("");
+    if (!classes.length) select.innerHTML = `<option value="">Register a class first</option>`;
+  } catch(error) { console.error(error); select.innerHTML=`<option value="">Unable to load classes</option>`; }
 }
 
 async function addTeacher() {
@@ -1863,6 +1886,12 @@ function changeReportType() {
   if (!type || !filters) return;
 
   filters.style.display = type === "overview" ? "none" : "block";
+  const oldMarkFilters = document.getElementById("markListFilters");
+  if (oldMarkFilters) oldMarkFilters.remove();
+  if (type === "marklist") {
+    filters.insertAdjacentHTML("afterend", `<div id="markListFilters" class="panel"><label>Class</label><select id="markListClass"><option value="">Loading classes...</option></select><label>Subject</label><select id="markListSubject"><option value="">Loading subjects...</option></select></div>`);
+    loadMarkListFilters();
+  }
 
   const output = $("#reportOutput");
 
@@ -1873,6 +1902,16 @@ function changeReportType() {
 
   const message = $("#reportMessage");
   if (message) message.textContent = "";
+}
+
+async function loadMarkListFilters() {
+  try {
+    const [classes, results, exams] = await Promise.all([getRecords("classes"), getRecords("results"), getRecords("exams")]);
+    const classSelect = $("#markListClass"), subjectSelect = $("#markListSubject");
+    if (classSelect) classSelect.innerHTML = `<option value="">All Classes</option>` + classes.map(c=>`<option value="${escapeHTML(c.name||"")}">${escapeHTML(c.name||"")}</option>`).join("");
+    const subjects = [...new Set([...results.map(r=>r.subject), ...exams.map(e=>e.subject)].filter(Boolean))].sort();
+    if (subjectSelect) subjectSelect.innerHTML = `<option value="">All Subjects</option>` + subjects.map(v=>`<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join("");
+  } catch(error) { console.error(error); }
 }
 
 function reportDateMatches(date, fromDate, toDate) {
@@ -2232,15 +2271,9 @@ function findStudentMark(results, studentId, category) {
 }
 
 function getWeightedMark(result, weight) {
-  if (!result) return 0;
-
-  const marks = Number(result.marks);
-  const total = Number(result.totalMarks);
-
-  if (!Number.isFinite(marks) || !Number.isFinite(total) || total <= 0) {
-    return 0;
-  }
-
+  if (!result) return null;
+  const marks = Number(result.marks), total = Number(result.totalMarks);
+  if (!Number.isFinite(marks) || !Number.isFinite(total) || total <= 0) return null;
   return (marks / total) * weight;
 }
 
@@ -2327,15 +2360,15 @@ async function generateMarkListReport(output, fromDate, toDate) {
       const homeworkMark = getWeightedMark(homework, 5);
       const midMark = getWeightedMark(mid, 25);
 
-      const continuousTotal =
-        st1Mark + st2Mark + st3Mark +
-        activityMark + homeworkMark + midMark;
-
+      const assessmentMarks = [st1Mark, st2Mark, st3Mark, activityMark, homeworkMark, midMark, getWeightedMark(finalExam, 50)];
+      const isComplete = assessmentMarks.every(value => value !== null);
+      const continuousValues = [st1Mark, st2Mark, st3Mark, activityMark, homeworkMark, midMark];
+      const continuousTotal = continuousValues.every(value => value !== null) ? continuousValues.reduce((sum,value)=>sum+value,0) : null;
       const finalMark = getWeightedMark(finalExam, 50);
-      const grandTotal = continuousTotal + finalMark;
-
-      const grade = calculateGrade(grandTotal);
-      const remark = calculateMarkListRemark(grandTotal);
+      const grandTotal = isComplete ? assessmentMarks.reduce((sum,value)=>sum+value,0) : null;
+      const grade = grandTotal === null ? "Incomplete" : calculateGrade(grandTotal);
+      const remark = grandTotal === null ? "Incomplete" : calculateMarkListRemark(grandTotal);
+      const fmt = value => value === null ? "—" : value.toFixed(2);
 
       const sex = getStudentSexLabel(student.sex || student.gender);
 
@@ -2345,15 +2378,15 @@ async function generateMarkListReport(output, fromDate, toDate) {
           <td>${escapeHTML(student.name || "")}</td>
           <td>${escapeHTML(student.age ?? "")}</td>
           <td>${escapeHTML(sex)}</td>
-          <td>${st1Mark.toFixed(2)}</td>
-          <td>${st2Mark.toFixed(2)}</td>
-          <td>${st3Mark.toFixed(2)}</td>
-          <td>${activityMark.toFixed(2)}</td>
-          <td>${homeworkMark.toFixed(2)}</td>
-          <td>${midMark.toFixed(2)}</td>
-          <td>${continuousTotal.toFixed(2)}</td>
-          <td>${finalMark.toFixed(2)}</td>
-          <td><strong>${grandTotal.toFixed(2)}</strong></td>
+          <td>${fmt(st1Mark)}</td>
+          <td>${fmt(st2Mark)}</td>
+          <td>${fmt(st3Mark)}</td>
+          <td>${fmt(activityMark)}</td>
+          <td>${fmt(homeworkMark)}</td>
+          <td>${fmt(midMark)}</td>
+          <td>${fmt(continuousTotal)}</td>
+          <td>${fmt(finalMark)}</td>
+          <td><strong>${fmt(grandTotal)}</strong></td>
           <td><strong>${grade}</strong></td>
           <td>${escapeHTML(remark)}</td>
         </tr>
