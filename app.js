@@ -282,7 +282,8 @@ const pages = {
       <p id="resultMessage"></p>
     </div>
 
-    <div class="panel">
+
+        <div class="panel">
       <h3>Student Results</h3>
 
       <label>Filter by Examination</label>
@@ -290,11 +291,9 @@ const pages = {
         <option value="">All examinations</option>
       </select>
 
-     
-
-
-    <div id="resultsList">Loading results...</div>
+      <div id="resultsList">Loading results...</div>
     </div>
+    
 
     <div class="panel">
       <h3>Continuous Assessment & Final Examination Mark List</h3>
@@ -338,7 +337,7 @@ const pages = {
         </table>
       </div>
     </div>
-  
+  `,
   
   
     reports: `
