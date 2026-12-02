@@ -224,6 +224,8 @@ const pages = {
     </div>
   `,
 
+  
+
   results: `
     <h2>Exams & Results</h2>
 
@@ -292,7 +294,50 @@ const pages = {
     </div>
   `,
 
- 
+
+  <div class="panel">
+  <h3>Continuous Assessment & Final Examination Mark List</h3>
+
+  <label>Select Class</label>
+  <select id="markListClass">
+    <option value="">Select Class</option>
+  </select>
+
+  <label>Subject</label>
+  <input id="markListSubject" placeholder="Enter Subject">
+
+  <label>Period</label>
+  <input id="markListPeriod" placeholder="e.g. Semester 1">
+
+  <p id="markListMessage"></p>
+
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Student Name</th>
+          <th>Short Test 1 /5</th>
+          <th>Short Test 2 /5</th>
+          <th>Short Test 3 /5</th>
+          <th>Activity /5</th>
+          <th>Homework /5</th>
+          <th>Mid Exam /25</th>
+          <th>CA /50</th>
+          <th>Final Exam /50</th>
+          <th>Total /100</th>
+          <th>Grade</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody id="assessmentMarkBody">
+        <tr>
+          <td colspan="13">Select a class first.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
   
   
   
