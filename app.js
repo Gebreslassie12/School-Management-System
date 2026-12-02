@@ -2404,50 +2404,61 @@ async function generateMarkListReport(output, fromDate, toDate) {
       const homeworkMark = getWeightedMark(homework, 5);
       const midMark = getWeightedMark(mid, 25);
 
-      const assessmentMarks = [st1Mark, st2Mark, st3Mark, activityMark, homeworkMark, midMark, getWeightedMark(finalExam, 50)];
-      const isComplete = assessmentMarks.every(value => value !== null);
-      const continuousValues = [st1Mark, st2Mark, st3Mark, activityMark, homeworkMark, midMark];
-      const continuousTotal = continuousValues.every(value => value !== null) ? continuousValues.reduce((sum,value)=>sum+value,0) : null;
-      const finalMark = getWeightedMark(finalExam, 50);
-      const grandTotal = isComplete ? assessmentMarks.reduce((sum,value)=>sum+value,0) : null;
-      const grade = grandTotal === null ? "Incomplete" : calculateGrade(grandTotal);
-      const remark = grandTotal === null ? "Incomplete" : calculateMarkListRemark(grandTotal);
-      const fmt = value => value === null ? "—" : value.toFixed(2);
+          <div class="panel">
+      <h3>Continuous Assessment & Final Examination Mark List</h3>
 
-      const sex = getStudentSexLabel(student.sex || student.gender);
+      <label>Select Class / ክፍሊ</label>
+      <select id="markListClass" onchange="loadMarkListStudents()">
+        <option value="">Select Class</option>
+      </select>
 
-      return `
-        <tr>
-          <td>${index + 1}</td>
-          <td>${escapeHTML(student.name || "")}</td>
-          <td>${escapeHTML(student.age ?? "")}</td>
-          <td>${escapeHTML(sex)}</td>
-          <td>${fmt(st1Mark)}</td>
-          <td>${fmt(st2Mark)}</td>
-          <td>${fmt(st3Mark)}</td>
-          <td>${fmt(activityMark)}</td>
-          <td>${fmt(homeworkMark)}</td>
-          <td>${fmt(midMark)}</td>
-          <td>${fmt(continuousTotal)}</td>
-          <td>${fmt(finalMark)}</td>
-          <td><strong>${fmt(grandTotal)}</strong></td>
-          <td><strong>${grade}</strong></td>
-          <td>${escapeHTML(remark)}</td>
-        </tr>
-      `;
-    }).join("");
+      <label>Subject /ዓይነት ትምህርቲ</label>
+      <input id="markListSubject" placeholder="Enter Subject">
 
-    return `
-      <section class="mark-list-section">
-        <h2 style="text-align:center;">EXAMINATION MARK LIST (መዋህለሊ ነጥቢ)</h2>
+      <label>Period / እዋን</label>
+      <input id="markListPeriod" placeholder="e.g. Semester 1">
 
-        <div class="mark-list-info">
-          <p><strong>Class:</strong> ${escapeHTML(first.className || "")}</p>
-          <p><strong>Subject:</strong> ${escapeHTML(first.subject || "")}</p>
-          <p><strong>Period:</strong> ${escapeHTML(fromDate || "All dates")} to ${escapeHTML(toDate || "All dates")}</p>
-          <p><strong>Students:</strong> ${groupStudents.length}</p>
-        </div>
+      <label>Saved Mark Lists / ዝተዓቀቡ ማርክ ሊስት</label>
+      <select id="savedMarkLists" onchange="editMarkList()">
+        <option value="">Select saved mark list</option>
+      </select>
 
+      <p id="markListMessage"></p>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Student Name / ስም</th>
+              <th>Student ID</th>
+              <th>Short Test 1 /5</th>
+              <th>Short Test 2 /5</th>
+              <th>Short Test 3 /5</th>
+              <th>Activity /5</th>
+              <th>Homework /5</th>
+              <th>Mid Exam /25</th>
+              <th>CA /50</th>
+              <th>Final Exam /50</th>
+              <th>Total /100</th>
+              <th>Grade</th>
+              <th>Remark</th>
+            </tr>
+          </thead>
+          <tbody id="assessmentMarkBody">
+            <tr>
+              <td colspan="14">Select a class first.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:15px;">
+        <button onclick="saveMarkList()">Save Mark List</button>
+        <button onclick="printMarkList()">Print</button>
+        <button onclick="exportMarkListCSV()">Export to Excel</button>
+      </div>
+    </div>
         <div class="mark-list-table-wrap">
           <table class="mark-list-table">
             <thead>
@@ -2480,6 +2491,7 @@ async function generateMarkListReport(output, fromDate, toDate) {
           </table>
         </div>
 
+                                                     
         <div class="mark-list-legend">
           <h3>Classification / ደረጃ ነጥቢ</h3>
           <p><strong>M:</strong> Male (ተባ) &nbsp; | &nbsp; <strong>F:</strong> Female (ኣነ)</p>
