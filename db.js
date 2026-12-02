@@ -20,7 +20,8 @@ const allowedCollections = [
   "attendance",
   "exams",
   "results",
-  "performance"
+  "performance",
+  "markLists"
 ];
 
 function getSchoolCollection(name) {
