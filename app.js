@@ -442,7 +442,7 @@ function showPage(page, button) {
     loadExams();
     loadExamOptions();
     loadResults();
-    loadMarkListClasses();
+
   }
     if (page === "reports") {
     changeReportType();
