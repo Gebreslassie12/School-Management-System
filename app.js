@@ -290,12 +290,13 @@ const pages = {
         <option value="">All examinations</option>
       </select>
 
-      <div id="resultsList">Loading results...</div>
+     
+
+
+    <div id="resultsList">Loading results...</div>
     </div>
-  `,
 
-
-     <div class="panel">
+    <div class="panel">
       <h3>Continuous Assessment & Final Examination Mark List</h3>
 
       <label>Select Class</label>
@@ -310,7 +311,6 @@ const pages = {
       <input id="markListPeriod" placeholder="e.g. Semester 1">
 
       <p id="markListMessage"></p>
-
       <div style="overflow-x:auto;">
         <table>
           <thead>
