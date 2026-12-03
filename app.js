@@ -2465,9 +2465,9 @@ async function removeRecord(id, collectionName) {
     if (collectionName === "attendance") await loadAttendanceRecords();
     if (collectionName === "performance") await loadPerformanceRecords();
     if (collectionName === "results") await loadResults();
+    if (collectionName === "markLists") await loadSavedMarkLists();
 
     await loadDashboard();
-
   } catch (error) {
     console.error(error);
     alert("Unable to delete record: " + error.message);
@@ -2480,37 +2480,82 @@ async function removeRecord(id, collectionName) {
 function changeReportType() {
   const type = $("#reportType")?.value;
   const filters = $("#reportDateFilters");
+  const output = $("#reportOutput");
+  const message = $("#reportMessage");
 
   if (!type || !filters) return;
 
   filters.style.display = type === "overview" ? "none" : "block";
-  const oldMarkFilters = document.getElementById("markListFilters");
-  if (oldMarkFilters) oldMarkFilters.remove();
+
+  document.getElementById("markListFilters")?.remove();
+
   if (type === "marklist") {
-    filters.insertAdjacentHTML("afterend", `<div id="markListFilters" class="panel"><label>Class</label><select id="markListClass"><option value="">Loading classes...</option></select><label>Subject</label><select id="markListSubject"><option value="">Loading subjects...</option></select></div>`);
+    filters.insertAdjacentHTML(
+      "afterend",
+      `
+        <div id="markListFilters" class="panel">
+          <label>Class</label>
+          <select id="markListClass">
+            <option value="">All Classes</option>
+          </select>
+
+          <label>Subject</label>
+          <select id="markListSubject">
+            <option value="">All Subjects</option>
+          </select>
+        </div>
+      `
+    );
+
     loadMarkListFilters();
   }
 
-  const output = $("#reportOutput");
-
   if (output) {
-    output.innerHTML =
-      "<p>Click Generate Report to create the selected report.</p>";
+    output.innerHTML = "<p>Click Generate Report to create the selected report.</p>";
   }
 
-  const message = $("#reportMessage");
   if (message) message.textContent = "";
 }
 
+
 async function loadMarkListFilters() {
   try {
-    const [classes, results, exams] = await Promise.all([getRecords("classes"), getRecords("results"), getRecords("exams")]);
-    const classSelect = $("#markListClass"), subjectSelect = $("#markListSubject");
-    if (classSelect) classSelect.innerHTML = `<option value="">All Classes</option>` + classes.map(c=>`<option value="${escapeHTML(c.name||"")}">${escapeHTML(c.name||"")}</option>`).join("");
-    const subjects = [...new Set([...results.map(r=>r.subject), ...exams.map(e=>e.subject)].filter(Boolean))].sort();
-    if (subjectSelect) subjectSelect.innerHTML = `<option value="">All Subjects</option>` + subjects.map(v=>`<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join("");
-  } catch(error) { console.error(error); }
+    const [classes, results, exams] = await Promise.all([
+      getRecords("classes"),
+      getRecords("results"),
+      getRecords("exams")
+    ]);
+
+    const classSelect = $("#markListFilters #markListClass");
+    const subjectSelect = $("#markListFilters #markListSubject");
+
+    if (classSelect) {
+      classSelect.innerHTML =
+        `<option value="">All Classes</option>` +
+        classes.map(item =>
+          `<option value="${escapeHTML(item.name || "")}">${escapeHTML(item.name || "")}</option>`
+        ).join("");
+    }
+
+    const subjects = [
+      ...new Set([
+        ...results.map(item => item.subject),
+        ...exams.map(item => item.subject)
+      ].filter(Boolean))
+    ].sort();
+
+    if (subjectSelect) {
+      subjectSelect.innerHTML =
+        `<option value="">All Subjects</option>` +
+        subjects.map(subject =>
+          `<option value="${escapeHTML(subject)}">${escapeHTML(subject)}</option>`
+        ).join("");
+    }
+  } catch (error) {
+    console.error("Unable to load mark list filters:", error);
+  }
 }
+
 
 function reportDateMatches(date, fromDate, toDate) {
   if (!date) return false;
@@ -2523,12 +2568,16 @@ function reportDateMatches(date, fromDate, toDate) {
   return true;
 }
 
+
 function getReportDateRange() {
   return {
     fromDate: $("#reportFromDate")?.value || "",
     toDate: $("#reportToDate")?.value || ""
   };
 }
+
+
+/* OVERVIEW REPORT */
 
 async function generateOverviewReport(output) {
   const [
@@ -2555,7 +2604,10 @@ async function generateOverviewReport(output) {
 
     <table>
       <thead>
-        <tr><th>Category</th><th>Total Records</th></tr>
+        <tr>
+          <th>Category</th>
+          <th>Total Records</th>
+        </tr>
       </thead>
       <tbody>
         <tr><td>Students</td><td>${students.length}</td></tr>
@@ -2570,6 +2622,8 @@ async function generateOverviewReport(output) {
   `;
 }
 
+
+/* ATTENDANCE REPORT */
 
 async function generateAttendanceReport(output, fromDate, toDate) {
   const records = await getRecords("attendance");
@@ -2592,7 +2646,7 @@ async function generateAttendanceReport(output, fromDate, toDate) {
         String(record.status || "").toLowerCase() === status.toLowerCase()
       ).length;
 
-    const sectionRows = sectionRecords
+    const rows = sectionRecords
       .slice()
       .sort((a, b) =>
         String(b.date || "").localeCompare(String(a.date || ""))
@@ -2631,9 +2685,7 @@ async function generateAttendanceReport(output, fromDate, toDate) {
             </tr>
           </thead>
           <tbody>
-            ${sectionRows || `
-              <tr><td colspan="4">No attendance records found.</td></tr>
-            `}
+            ${rows || `<tr><td colspan="4">No attendance records found.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -2645,27 +2697,21 @@ async function generateAttendanceReport(output, fromDate, toDate) {
 
     <p>
       <strong>Period:</strong>
-      ${escapeHTML(fromDate || "All dates")}
-      to
+      ${escapeHTML(fromDate || "All dates")} to
       ${escapeHTML(toDate || "All dates")}
     </p>
 
-    ${renderAttendanceSection(
-      "STUDENT ATTENDANCE SUMMARY AND DETAILS",
-      students
-    )}
+    ${renderAttendanceSection("STUDENT ATTENDANCE SUMMARY AND DETAILS", students)}
 
     <hr style="margin:30px 0;">
 
-    ${renderAttendanceSection(
-      "TEACHER ATTENDANCE SUMMARY AND DETAILS",
-      teachers
-    )}
+    ${renderAttendanceSection("TEACHER ATTENDANCE SUMMARY AND DETAILS", teachers)}
   `;
 }
 
 
-/* Examination results report */
+/* EXAMINATION RESULTS REPORT */
+
 async function generateResultsReport(output, fromDate, toDate) {
   const results = await getRecords("results");
 
@@ -2726,9 +2772,7 @@ async function generateResultsReport(output, fromDate, toDate) {
           </tr>
         </thead>
         <tbody>
-          ${rows || `
-            <tr><td colspan="9">No examination results found.</td></tr>
-          `}
+          ${rows || `<tr><td colspan="9">No examination results found.</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -2736,7 +2780,8 @@ async function generateResultsReport(output, fromDate, toDate) {
 }
 
 
-/* Teacher performance report */
+/* TEACHER PERFORMANCE REPORT */
+
 async function generatePerformanceReport(output, fromDate, toDate) {
   const records = await getRecords("performance");
 
@@ -2796,9 +2841,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
           </tr>
         </thead>
         <tbody>
-          ${rows || `
-            <tr><td colspan="7">No teacher evaluations found.</td></tr>
-          `}
+          ${rows || `<tr><td colspan="7">No teacher evaluations found.</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -2806,7 +2849,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
 }
 
 
-/* Examination Mark List helpers */
+/* EXAMINATION MARK LIST HELPERS */
 
 function getMarkListCategory(examName) {
   const name = String(examName || "").toLowerCase().trim();
@@ -2822,6 +2865,7 @@ function getMarkListCategory(examName) {
   return "other";
 }
 
+
 function getMarkListBand(percentage) {
   const value = Number(percentage);
 
@@ -2832,6 +2876,7 @@ function getMarkListBand(percentage) {
 
   return "Above 85%";
 }
+
 
 function calculateMarkListRemark(percentage) {
   const value = Number(percentage);
@@ -2844,6 +2889,7 @@ function calculateMarkListRemark(percentage) {
   return "Very Good";
 }
 
+
 function getStudentSexLabel(sex) {
   const value = String(sex || "").trim().toLowerCase();
 
@@ -2852,6 +2898,7 @@ function getStudentSexLabel(sex) {
 
   return sex || "";
 }
+
 
 function findStudentMark(results, studentId, category) {
   const matches = results.filter(result =>
@@ -2868,23 +2915,31 @@ function findStudentMark(results, studentId, category) {
   return matches[0];
 }
 
+
 function getWeightedMark(result, weight) {
   if (!result) return null;
-  const marks = Number(result.marks), total = Number(result.totalMarks);
-  if (!Number.isFinite(marks) || !Number.isFinite(total) || total <= 0) return null;
+
+  const marks = Number(result.marks);
+  const total = Number(result.totalMarks);
+
+  if (!Number.isFinite(marks) || !Number.isFinite(total) || total <= 0) {
+    return null;
+  }
+
   return (marks / total) * weight;
 }
 
 
-/* Generate consolidated Examination Mark List */
+/* GENERATE CONSOLIDATED EXAMINATION MARK LIST */
+
 async function generateMarkListReport(output, fromDate, toDate) {
   const [students, results] = await Promise.all([
     getRecords("students"),
     getRecords("results")
   ]);
 
-  const className = $("#markListClass")?.value || "";
-  const subject = $("#markListSubject")?.value?.trim() || "";
+  const className = $("#markListFilters #markListClass")?.value || "";
+  const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
 
   let filteredResults = results.filter(result =>
     reportDateMatches(result.examDate, fromDate, toDate)
@@ -2912,13 +2967,6 @@ async function generateMarkListReport(output, fromDate, toDate) {
     return;
   }
 
-  const matchingStudents = students.filter(student => {
-    if (!className) return true;
-
-    return String(student.className || "").trim().toLowerCase() ===
-      className.trim().toLowerCase();
-  });
-
   const groupedResults = {};
 
   filteredResults.forEach(result => {
@@ -2934,7 +2982,7 @@ async function generateMarkListReport(output, fromDate, toDate) {
   const sections = Object.values(groupedResults).map(group => {
     const first = group[0];
 
-    const groupStudents = matchingStudents.filter(student =>
+    const groupStudents = students.filter(student =>
       String(student.className || "").trim().toLowerCase() ===
       String(first.className || "").trim().toLowerCase()
     );
@@ -2943,76 +2991,68 @@ async function generateMarkListReport(output, fromDate, toDate) {
       const get = category =>
         findStudentMark(group, student.id, category);
 
-      const short1 = get("short1");
-      const short2 = get("short2");
-      const short3 = get("short3");
-      const activity = get("activity");
-      const homework = get("homework");
-      const mid = get("mid");
-      const finalExam = get("final");
+      const st1 = getWeightedMark(get("short1"), 5);
+      const st2 = getWeightedMark(get("short2"), 5);
+      const st3 = getWeightedMark(get("short3"), 5);
+      const activity = getWeightedMark(get("activity"), 5);
+      const homework = getWeightedMark(get("homework"), 5);
+      const mid = getWeightedMark(get("mid"), 25);
+      const finalExam = getWeightedMark(get("final"), 50);
 
-      const st1Mark = getWeightedMark(short1, 5);
-      const st2Mark = getWeightedMark(short2, 5);
-      const st3Mark = getWeightedMark(short3, 5);
-      const activityMark = getWeightedMark(activity, 5);
-      const homeworkMark = getWeightedMark(homework, 5);
-      const midMark = getWeightedMark(mid, 25);
+      const continuousMarks = [
+        st1, st2, st3, activity, homework, mid
+      ];
 
-          <div class="panel">
-      <h3>Continuous Assessment & Final Examination Mark List</h3>
+      const caTotal = continuousMarks.reduce(
+        (sum, mark) => sum + (mark ?? 0), 0
+      );
 
-      <label>Select Class / ክፍሊ</label>
-      <select id="markListClass" onchange="loadMarkListStudents()">
-        <option value="">Select Class</option>
-      </select>
+      const total = caTotal + (finalExam ?? 0);
+      const hasMarks = continuousMarks.some(mark => mark !== null) ||
+        finalExam !== null;
 
-      <label>Subject /ዓይነት ትምህርቲ</label>
-      <input id="markListSubject" placeholder="Enter Subject">
+      const grade =
+        !hasMarks ? "" :
+        total >= 85 ? "A" :
+        total >= 75 ? "B" :
+        total >= 50 ? "C" : "F";
 
-      <label>Period / እዋን</label>
-      <input id="markListPeriod" placeholder="e.g. Semester 1">
+      const remark = hasMarks
+        ? calculateMarkListRemark(total)
+        : "";
 
-      <label>Saved Mark Lists / ዝተዓቀቡ ማርክ ሊስት</label>
-      <select id="savedMarkLists" onchange="editMarkList()">
-        <option value="">Select saved mark list</option>
-      </select>
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${escapeHTML(student.name || student.fullName || "")}</td>
+          <td>${escapeHTML(student.age ?? "")}</td>
+          <td>${escapeHTML(getStudentSexLabel(student.sex || student.gender))}</td>
+          <td>${st1 === null ? "" : st1.toFixed(2)}</td>
+          <td>${st2 === null ? "" : st2.toFixed(2)}</td>
+          <td>${st3 === null ? "" : st3.toFixed(2)}</td>
+          <td>${activity === null ? "" : activity.toFixed(2)}</td>
+          <td>${homework === null ? "" : homework.toFixed(2)}</td>
+          <td>${mid === null ? "" : mid.toFixed(2)}</td>
+          <td>${hasMarks ? caTotal.toFixed(2) : ""}</td>
+          <td>${finalExam === null ? "" : finalExam.toFixed(2)}</td>
+          <td>${hasMarks ? total.toFixed(2) : ""}</td>
+          <td>${grade}</td>
+          <td>${escapeHTML(remark)}</td>
+        </tr>
+      `;
+    }).join("");
 
-      <p id="markListMessage"></p>
+    return `
+      <section class="mark-list-section">
+        <h2>CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST</h2>
 
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>No.</th>
-              <th>Student Name / ስም</th>
-              <th>Student ID</th>
-              <th>Short Test 1 /5</th>
-              <th>Short Test 2 /5</th>
-              <th>Short Test 3 /5</th>
-              <th>Activity /5</th>
-              <th>Homework /5</th>
-              <th>Mid Exam /25</th>
-              <th>CA /50</th>
-              <th>Final Exam /50</th>
-              <th>Total /100</th>
-              <th>Grade</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-          <tbody id="assessmentMarkBody">
-            <tr>
-              <td colspan="14">Select a class first.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div class="mark-list-info">
+          <div><strong>School:</strong> ${escapeHTML(currentUser?.displayName || "School")}</div>
+          <div><strong>Class:</strong> ${escapeHTML(first.className || "")}</div>
+          <div><strong>Subject:</strong> ${escapeHTML(first.subject || "")}</div>
+          <div><strong>Period:</strong> ${escapeHTML(fromDate || "All dates")} - ${escapeHTML(toDate || "All dates")}</div>
+        </div>
 
-      <div style="margin-top:15px;">
-        <button onclick="saveMarkList()">Save Mark List</button>
-        <button onclick="printMarkList()">Print</button>
-        <button onclick="exportMarkListCSV()">Export to Excel</button>
-      </div>
-    </div>
         <div class="mark-list-table-wrap">
           <table class="mark-list-table">
             <thead>
@@ -3038,14 +3078,11 @@ async function generateMarkListReport(output, fromDate, toDate) {
               </tr>
             </thead>
             <tbody>
-              ${rows || `
-                <tr><td colspan="15">No registered students found.</td></tr>
-              `}
+              ${rows || `<tr><td colspan="15">No registered students found.</td></tr>`}
             </tbody>
           </table>
         </div>
 
-                                                     
         <div class="mark-list-legend">
           <h3>Classification / ደረጃ ነጥቢ</h3>
           <p><strong>M:</strong> Male (ተባ) &nbsp; | &nbsp; <strong>F:</strong> Female (ኣነ)</p>
@@ -3067,13 +3104,14 @@ async function generateMarkListReport(output, fromDate, toDate) {
     `;
   });
 
-  output.innerHTML = sections.join(`
-    <div style="page-break-after:always;"></div>
-  `);
+  output.innerHTML = sections.join(
+    `<div style="page-break-after:always;"></div>`
+  );
 }
 
 
-/* Generate selected report */
+/* GENERATE SELECTED REPORT */
+
 async function generateReport() {
   const output = $("#reportOutput");
   const message = $("#reportMessage");
@@ -3091,6 +3129,7 @@ async function generateReport() {
   }
 
   output.innerHTML = "<p>Generating report...</p>";
+
   if (message) message.textContent = "";
 
   try {
@@ -3109,7 +3148,6 @@ async function generateReport() {
     }
 
     if (message) message.textContent = "Report generated successfully.";
-
   } catch (error) {
     console.error("Report error:", error);
     output.innerHTML = "<p>Unable to generate report.</p>";
@@ -3121,7 +3159,8 @@ async function generateReport() {
 }
 
 
-/* Share report */
+/* SHARE REPORT */
+
 function getReportShareContent() {
   const output = $("#reportOutput");
 
@@ -3146,6 +3185,7 @@ function getReportShareContent() {
   };
 }
 
+
 function emailReport() {
   const report = getReportShareContent();
   if (!report) return;
@@ -3162,6 +3202,7 @@ function emailReport() {
   window.location.href = `mailto:?subject=${subject}&body=${body}`;
 }
 
+
 function whatsappReport() {
   const report = getReportShareContent();
   if (!report) return;
@@ -3173,6 +3214,7 @@ function whatsappReport() {
   );
 }
 
+
 function telegramReport() {
   const report = getReportShareContent();
   if (!report) return;
@@ -3183,6 +3225,7 @@ function telegramReport() {
     "noopener"
   );
 }
+
 
 async function shareReport() {
   const report = getReportShareContent();
@@ -3197,27 +3240,22 @@ async function shareReport() {
     } catch (error) {
       if (error.name !== "AbortError") {
         console.error("Report sharing failed:", error);
-        alert(
-          "Unable to share the report. Please try Gmail, WhatsApp or Telegram."
-        );
+        alert("Unable to share the report. Please try Gmail, WhatsApp or Telegram.");
       }
     }
   } else {
     try {
       await navigator.clipboard.writeText(report.text);
-      alert(
-        "Report text copied. You can paste it into your preferred app."
-      );
+      alert("Report text copied. You can paste it into your preferred app.");
     } catch (error) {
-      alert(
-        "Sharing is not supported by this browser. Please use Gmail, WhatsApp or Telegram."
-      );
+      alert("Sharing is not supported by this browser. Please use Gmail, WhatsApp or Telegram.");
     }
   }
 }
 
 
-/* Print report */
+/* PRINT REPORT */
+
 function printReport() {
   const output = $("#reportOutput");
 
@@ -3233,9 +3271,7 @@ function printReport() {
     return;
   }
 
-  const isMarkList =
-    $("#reportType")?.value === "marklist";
-
+  const isMarkList = $("#reportType")?.value === "marklist";
   const pageSize = isMarkList ? "A3 landscape" : "A4 landscape";
 
   printWindow.document.open();
@@ -3387,7 +3423,6 @@ function printReport() {
 
 /* APP INITIALIZATION AND GLOBAL HANDLERS */
 
-// Expose functions used by inline HTML onclick/onchange handlers.
 Object.assign(window, {
   showPage,
   addStudent,
@@ -3420,7 +3455,7 @@ Object.assign(window, {
   cancelResultEdit,
   removeExam,
 
-    loadMarkListClasses,
+  loadMarkListClasses,
   loadMarkListStudents,
   calculateMarkListRow,
   calculateAllMarkListRows,
@@ -3429,7 +3464,7 @@ Object.assign(window, {
   editMarkList,
   printMarkList,
   exportMarkListCSV,
-  
+
   changeReportType,
   generateReport,
   printReport,
@@ -3440,7 +3475,8 @@ Object.assign(window, {
 });
 
 
-// Restore authentication state and open the dashboard.
+// RESTORE AUTHENTICATION STATE
+
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
 
