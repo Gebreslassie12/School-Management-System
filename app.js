@@ -2901,6 +2901,17 @@ function getStudentSexLabel(sex) {
 
 
 function findStudentMark(results, studentId, category) {
+  console.log("Searching:", {
+    studentId,
+    category,
+    results: results.map(r => ({
+      studentId: r.studentId,
+      examName: r.examName,
+      marks: r.marks,
+      totalMarks: r.totalMarks
+    }))
+  });
+
   const matches = results.filter(result =>
     String(result.studentId) === String(studentId) &&
     getMarkListCategory(result.examName) === category
