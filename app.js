@@ -17,6 +17,8 @@ let examSaving = false;
 let resultSaving = false;
 let editingPerformanceId = null;
 let editingResultId = null;
+let editingMarkListId = null;
+let markListSaving = false;
 
 let performanceAreas = [
   "Student Progress",
@@ -436,13 +438,15 @@ function showPage(page, button) {
   }
 
   if (page === "results") {
-    $("#examDate").value = getLocalDate();
-    loadExamClasses();
-    loadExams();
-    loadExamOptions();
-    loadResults();
+  $("#examDate").value = getLocalDate();
+  loadExamClasses();
+  loadExams();
+  loadExamOptions();
+  loadResults();
 
-  }
+  loadMarkListClasses();
+  loadSavedMarkLists();
+}
     if (page === "reports") {
     changeReportType();
   }
@@ -1895,6 +1899,556 @@ async function removeExam(examId) {
   }
 }
 
+/* CONTINUOUS ASSESSMENT MARK LIST */
+
+async function loadMarkListClasses() {
+  const select = $("#markListClass");
+  if (!select) return;
+
+  const previousValue = select.value;
+
+  try {
+    const classes = await getRecords("classes");
+
+    select.innerHTML = `
+      <option value="">Select Class</option>
+      ${classes.map(item => `
+        <option value="${escapeHTML(item.name || "")}">
+          ${escapeHTML(item.name || "")}
+        </option>
+      `).join("")}
+    `;
+
+    if (previousValue) {
+      select.value = previousValue;
+    }
+
+  } catch (error) {
+    console.error(error);
+    select.innerHTML = `<option value="">Unable to load classes</option>`;
+  }
+}
+
+
+async function loadMarkListStudents() {
+  const className = $("#markListClass")?.value;
+  const body = $("#assessmentMarkBody");
+
+  if (!body) return;
+
+  editingMarkListId = null;
+
+  if (!className) {
+    body.innerHTML = `
+      <tr><td colspan="14">Select a class first.</td></tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = `
+    <tr><td colspan="14">Loading students...</td></tr>
+  `;
+
+  try {
+    const students = await getRecords("students");
+
+    const classStudents = students.filter(student =>
+      String(student.className || "").trim().toLowerCase() ===
+      className.trim().toLowerCase()
+    ).slice(0, 70);
+
+    if (!classStudents.length) {
+      body.innerHTML = `
+        <tr><td colspan="14">No students registered in this class.</td></tr>
+      `;
+      return;
+    }
+
+    body.innerHTML = classStudents.map((student, index) => `
+      <tr data-student-id="${escapeHTML(student.id || "")}">
+        <td>${index + 1}</td>
+        <td>${escapeHTML(student.name || "")}</td>
+        <td>${escapeHTML(student.code || "")}</td>
+
+        ${[
+          ["test1", 5],
+          ["test2", 5],
+          ["test3", 5],
+          ["activity", 5],
+          ["homework", 5],
+          ["midExam", 25],
+          ["finalExam", 50]
+        ].map(([field, max]) => `
+          <td>
+            <input
+              type="number"
+              class="mark-input"
+              data-field="${field}"
+              min="0"
+              max="${max}"
+              step="0.01"
+              value="0"
+              oninput="calculateMarkListRow(this)"
+              style="width:65px;"
+            >
+          </td>
+        `).join("")}
+
+        <td class="ca-total">0</td>
+        <td class="final-total">0</td>
+        <td class="grade">F</td>
+        <td class="remark">Fail</td>
+      </tr>
+    `).join("");
+
+    calculateAllMarkListRows();
+
+    const message = $("#markListMessage");
+    if (message) {
+      message.textContent = students.length > 70
+        ? "Only the first 70 students are displayed."
+        : `${classStudents.length} students loaded.`;
+    }
+
+  } catch (error) {
+    console.error(error);
+    body.innerHTML = `
+      <tr><td colspan="14">Unable to load students.</td></tr>
+    `;
+  }
+}
+
+
+function calculateMarkListRow(input) {
+  const row = input.closest("tr");
+  if (!row) return;
+
+  const fields = [
+    ["test1", 5],
+    ["test2", 5],
+    ["test3", 5],
+    ["activity", 5],
+    ["homework", 5],
+    ["midExam", 25],
+    ["finalExam", 50]
+  ];
+
+  fields.forEach(([field, max]) => {
+    const fieldInput = row.querySelector(
+      `[data-field="${field}"]`
+    );
+
+    let value = Number(fieldInput?.value || 0);
+
+    if (!Number.isFinite(value)) value = 0;
+
+    value = Math.max(0, Math.min(max, value));
+
+    if (fieldInput && Number(fieldInput.value) !== value) {
+      fieldInput.value = value;
+    }
+  });
+
+  const getMark = field =>
+    Number(row.querySelector(`[data-field="${field}"]`)?.value || 0);
+
+  const ca =
+    getMark("test1") +
+    getMark("test2") +
+    getMark("test3") +
+    getMark("activity") +
+    getMark("homework") +
+    getMark("midExam");
+
+  const finalExam = getMark("finalExam");
+  const total = ca + finalExam;
+
+  let grade = "F";
+  let remark = "Fail";
+
+  if (total > 85) {
+    grade = "A";
+    remark = "Excellent";
+  } else if (total >= 76) {
+    grade = "B";
+    remark = "Very Good";
+  } else if (total >= 50) {
+    grade = "C";
+    remark = "Pass";
+  }
+
+  row.querySelector(".ca-total").textContent = ca.toFixed(2);
+  row.querySelector(".final-total").textContent = total.toFixed(2);
+  row.querySelector(".grade").textContent = grade;
+  row.querySelector(".remark").textContent = remark;
+}
+
+
+function calculateAllMarkListRows() {
+  document.querySelectorAll("#assessmentMarkBody tr").forEach(row => {
+    const input = row.querySelector(".mark-input");
+    if (input) calculateMarkListRow(input);
+  });
+}
+
+async function saveMarkList() {
+  if (markListSaving) return;
+
+  const className = $("#markListClass")?.value;
+  const subject = $("#markListSubject")?.value.trim();
+  const period = $("#markListPeriod")?.value.trim();
+  const message = $("#markListMessage");
+
+  if (!className || !subject || !period) {
+    alert("Please select a class and enter subject and period.");
+    return;
+  }
+
+  const rows = [
+    ...document.querySelectorAll("#assessmentMarkBody tr[data-student-id]")
+  ];
+
+  if (!rows.length) {
+    alert("No students found. Select a class first.");
+    return;
+  }
+
+  const students = rows.map(row => {
+    const getMark = field =>
+      Number(row.querySelector(`[data-field="${field}"]`)?.value || 0);
+
+    const ca =
+      getMark("test1") +
+      getMark("test2") +
+      getMark("test3") +
+      getMark("activity") +
+      getMark("homework") +
+      getMark("midExam");
+
+    const finalExam = getMark("finalExam");
+    const total = ca + finalExam;
+
+    return {
+      studentId: row.dataset.studentId,
+      name: row.cells[1].textContent,
+      code: row.cells[2].textContent,
+      test1: getMark("test1"),
+      test2: getMark("test2"),
+      test3: getMark("test3"),
+      activity: getMark("activity"),
+      homework: getMark("homework"),
+      midExam: getMark("midExam"),
+      ca,
+      finalExam,
+      total,
+      grade: total > 85 ? "A" :
+             total >= 76 ? "B" :
+             total >= 50 ? "C" : "F",
+      remark: total > 85 ? "Excellent" :
+              total >= 76 ? "Very Good" :
+              total >= 50 ? "Pass" : "Fail"
+    };
+  });
+
+  const data = {
+    className,
+    subject,
+    period,
+    students,
+    updatedAt: new Date().toISOString()
+  };
+
+  markListSaving = true;
+
+  try {
+    if (editingMarkListId) {
+      await updateRecord("markLists", editingMarkListId, data);
+      alert("Mark list updated successfully.");
+    } else {
+      await addRecord("markLists", data);
+      alert("Mark list saved successfully.");
+    }
+
+    editingMarkListId = null;
+
+    if ($("#savedMarkLists")) {
+      $("#savedMarkLists").value = "";
+    }
+
+    await loadSavedMarkLists();
+
+    if (message) {
+      message.textContent = "Mark list saved successfully.";
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to save mark list: " + error.message);
+  } finally {
+    markListSaving = false;
+  }
+}
+
+async function loadSavedMarkLists() {
+  const select = $("#savedMarkLists");
+  if (!select) return;
+
+  try {
+    const lists = await getRecords("markLists");
+
+    select.innerHTML = `
+      <option value="">Select saved mark list</option>
+      ${lists.map(item => `
+        <option value="${escapeHTML(item.id)}">
+          ${escapeHTML(item.className || "")} -
+          ${escapeHTML(item.subject || "")} -
+          ${escapeHTML(item.period || "")}
+        </option>
+      `).join("")}
+    `;
+  } catch (error) {
+    console.error(error);
+    select.innerHTML = `<option value="">Unable to load saved lists</option>`;
+  }
+}
+
+
+async function editMarkList() {
+  const id = $("#savedMarkLists")?.value;
+  if (!id) return;
+
+  try {
+    const lists = await getRecords("markLists");
+    const selected = lists.find(item => String(item.id) === String(id));
+
+    if (!selected) {
+      alert("Saved mark list not found.");
+      return;
+    }
+
+    $("#markListClass").value = selected.className || "";
+$("#markListSubject").value = selected.subject || "";
+$("#markListPeriod").value = selected.period || "";
+
+await loadMarkListStudents();
+editingMarkListId = selected.id;
+
+    const savedStudents = selected.students || {};
+
+    document.querySelectorAll(
+      "#assessmentMarkBody tr[data-student-id]"
+    ).forEach(row => {
+      const studentId = row.dataset.studentId;
+
+      const saved = savedStudents.find
+        ? savedStudents.find(s => String(s.studentId) === String(studentId))
+        : null;
+
+      if (!saved) return;
+
+      [
+        "test1", "test2", "test3",
+        "activity", "homework", "midExam", "finalExam"
+      ].forEach(field => {
+        const input = row.querySelector(`[data-field="${field}"]`);
+        if (input) input.value = saved[field] ?? 0;
+      });
+
+      calculateMarkListRow(row.querySelector(".mark-input"));
+    });
+
+    const message = $("#markListMessage");
+    if (message) message.textContent = "Editing saved mark list.";
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to open saved mark list: " + error.message);
+  }
+}
+
+function printMarkList() {
+  const className = $("#markListClass")?.value || "";
+  const subject = $("#markListSubject")?.value || "";
+  const period = $("#markListPeriod")?.value || "";
+
+  const rows = [
+    ...document.querySelectorAll(
+      "#assessmentMarkBody tr[data-student-id]"
+    )
+  ];
+
+  if (!rows.length) {
+    alert("Please select a class first.");
+    return;
+  }
+
+  const tableRows = rows.map((row, index) => {
+    const marks = field =>
+      row.querySelector(`[data-field="${field}"]`)?.value || "0";
+
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(row.cells[1].textContent)}</td>
+        <td>${escapeHTML(row.cells[2].textContent)}</td>
+        <td>${marks("test1")}</td>
+        <td>${marks("test2")}</td>
+        <td>${marks("test3")}</td>
+        <td>${marks("activity")}</td>
+        <td>${marks("homework")}</td>
+        <td>${marks("midExam")}</td>
+        <td>${row.querySelector(".ca-total").textContent}</td>
+        <td>${marks("finalExam")}</td>
+        <td>${row.querySelector(".final-total").textContent}</td>
+        <td>${row.querySelector(".grade").textContent}</td>
+        <td>${row.querySelector(".remark").textContent}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    alert("Please allow pop-ups to print the mark list.");
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Examination Mark List</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 15px; }
+        h2, p { text-align: center; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+          border: 1px solid black;
+          padding: 5px;
+          text-align: center;
+          font-size: 10px;
+        }
+        th { background: #eee; }
+        @media print {
+          body { padding: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      <h2>CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST</h2>
+      <p><strong>Class:</strong> ${escapeHTML(className)}</p>
+      <p><strong>Subject:</strong> ${escapeHTML(subject)}</p>
+      <p><strong>Period:</strong> ${escapeHTML(period)}</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th><th>Student Name</th><th>ID</th>
+            <th>Test 1 /5</th><th>Test 2 /5</th><th>Test 3 /5</th>
+            <th>Activity /5</th><th>Homework /5</th>
+            <th>Mid Exam /25</th><th>CA /50</th>
+            <th>Final /50</th><th>Total /100</th>
+            <th>Grade</th><th>Remark</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+}
+
+function exportMarkListCSV() {
+  const className = $("#markListClass")?.value || "";
+  const subject = $("#markListSubject")?.value || "";
+  const period = $("#markListPeriod")?.value || "";
+
+  const rows = [
+    ...document.querySelectorAll(
+      "#assessmentMarkBody tr[data-student-id]"
+    )
+  ];
+
+  if (!rows.length) {
+    alert("Please select a class first.");
+    return;
+  }
+
+  const csvRows = [
+    [
+      "No.",
+      "Student Name",
+      "Student ID",
+      "Short Test 1 /5",
+      "Short Test 2 /5",
+      "Short Test 3 /5",
+      "Activity /5",
+      "Homework /5",
+      "Mid Exam /25",
+      "CA /50",
+      "Final Exam /50",
+      "Total /100",
+      "Grade",
+      "Remark"
+    ],
+    ...rows.map((row, index) => {
+      const mark = field =>
+        row.querySelector(`[data-field="${field}"]`)?.value || "0";
+
+      return [
+        index + 1,
+        row.cells[1].textContent,
+        row.cells[2].textContent,
+        mark("test1"),
+        mark("test2"),
+        mark("test3"),
+        mark("activity"),
+        mark("homework"),
+        mark("midExam"),
+        row.querySelector(".ca-total").textContent,
+        mark("finalExam"),
+        row.querySelector(".final-total").textContent,
+        row.querySelector(".grade").textContent,
+        row.querySelector(".remark").textContent
+      ];
+    })
+  ];
+
+  const csv = [
+    ["Class", className],
+    ["Subject", subject],
+    ["Period", period],
+    [],
+    ...csvRows
+  ].map(row =>
+    row.map(value =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`
+    ).join(",")
+  ).join("\r\n");
+
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `Mark-List-${className}-${subject}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+}
 
 /* DELETE RECORDS */
 
@@ -2866,6 +3420,16 @@ Object.assign(window, {
   cancelResultEdit,
   removeExam,
 
+    loadMarkListClasses,
+  loadMarkListStudents,
+  calculateMarkListRow,
+  calculateAllMarkListRows,
+  saveMarkList,
+  loadSavedMarkLists,
+  editMarkList,
+  printMarkList,
+  exportMarkListCSV,
+  
   changeReportType,
   generateReport,
   printReport,
