@@ -2959,7 +2959,7 @@ async function generateMarkListReport(output, fromDate, toDate) {
   ]);
 
  const className = $("#markListClass")?.value || "";
-  const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
+const subject = $("#markListSubject")?.value?.trim() || "";
 
   let filteredResults = results.filter(result =>
     reportDateMatches(result.examDate, fromDate, toDate)
