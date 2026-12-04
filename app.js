@@ -245,6 +245,13 @@ const pages = {
       <label>Subject</label>
       <input id="examSubject" placeholder="e.g. Mathematics">
 
+      <label>Semester / ስሚስተር</label>
+      <select id="examSemester">
+        <option value="">Select Semester</option>
+        <option value="Semester 1">Semester 1</option>
+        <option value="Semester 2">Semester 2</option>
+      </select>
+
       <label>Exam Date</label>
       <input type="date" id="examDate">
 
@@ -259,6 +266,7 @@ const pages = {
       <h3>Saved Examinations</h3>
       <div id="examList">Loading exams...</div>
     </div>
+`,
 
     <div class="panel">
       <h3>Enter Student Results</h3>
@@ -1301,12 +1309,14 @@ async function loadExamClasses() {
 }
 
 /* Create and save an examination */
+
 async function saveExam() {
   if (examSaving) return;
 
   const name = $("#examName")?.value.trim();
   const className = $("#examClass")?.value;
   const subject = $("#examSubject")?.value.trim();
+  const semester = $("#examSemester")?.value;
   const date = $("#examDate")?.value;
   const totalMarksValue = $("#examTotalMarks")?.value;
   const totalMarks = Number(totalMarksValue);
@@ -1314,8 +1324,8 @@ async function saveExam() {
   const message = $("#examMessage");
   const button = $("#saveExamButton");
 
-  if (!name || !className || !subject || !date || totalMarksValue === "") {
-    if (message) message.textContent = "Please complete all examination fields.";
+  if (!name || !className || !subject || !semester || !date || totalMarksValue === "") {
+    if (message) message.textContent = "Please complete all examination fields, including Semester.";
     return;
   }
 
@@ -1325,6 +1335,7 @@ async function saveExam() {
   }
 
   examSaving = true;
+
   if (button) {
     button.disabled = true;
     button.textContent = "Saving...";
@@ -1335,15 +1346,19 @@ async function saveExam() {
       name,
       className,
       subject,
+      semester,
       date,
       totalMarks
     });
 
-    if (message) message.textContent = "Examination created successfully!";
+    if (message) {
+      message.textContent = "Examination created successfully!";
+    }
 
     $("#examName").value = "";
     $("#examClass").value = "";
     $("#examSubject").value = "";
+    $("#examSemester").value = "";
     $("#examDate").value = getLocalDate();
     $("#examTotalMarks").value = "";
 
@@ -1356,53 +1371,11 @@ async function saveExam() {
 
   } finally {
     examSaving = false;
+
     if (button) {
       button.disabled = false;
       button.textContent = "Create Exam";
     }
-  }
-}
-
-/* Display saved examinations */
-async function loadExams() {
-  const element = $("#examList");
-  if (!element) return;
-
-  element.textContent = "Loading exams...";
-
-  try {
-    const exams = await getRecords("exams");
-
-    if (!exams.length) {
-      element.innerHTML = "<p>No examinations created yet.</p>";
-      return;
-    }
-
-    exams.sort((a, b) =>
-      String(b.date || "").localeCompare(String(a.date || ""))
-    );
-
-    element.innerHTML = exams.map(exam => `
-      <div class="panel">
-        <h3>${escapeHTML(exam.name || "")}</h3>
-        <p><strong>Class:</strong> ${escapeHTML(exam.className || "")}</p>
-        <p><strong>Subject:</strong> ${escapeHTML(exam.subject || "")}</p>
-        <p><strong>Date:</strong> ${escapeHTML(exam.date || "")}</p>
-        <p><strong>Total Marks:</strong> ${escapeHTML(exam.totalMarks ?? "")}</p>
-
-        <button onclick="selectExamForResults('${escapeHTML(exam.id)}')">
-          Enter Results
-        </button>
-
-        <button onclick="removeExam('${escapeHTML(exam.id)}')">
-          Delete Exam
-        </button>
-      </div>
-    `).join("");
-
-  } catch (error) {
-    console.error(error);
-    element.textContent = "Unable to load examinations.";
   }
 }
 
