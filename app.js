@@ -1425,6 +1425,41 @@ async function loadExamOptions() {
   }
 }
 
+async function loadExams() {
+  const element = $("#examList");
+  if (!element) return;
+
+  element.textContent = "Loading exams...";
+
+  try {
+    const exams = await getRecords("exams");
+
+    if (!exams.length) {
+      element.innerHTML = "<p>No examinations created yet.</p>";
+      return;
+    }
+
+    exams.sort((a, b) =>
+      String(b.date || "").localeCompare(String(a.date || ""))
+    );
+
+    element.innerHTML = exams.map(exam => `
+      <div class="list-item">
+        <strong>${escapeHTML(exam.name || "")}</strong>
+        <p>Class: ${escapeHTML(exam.className || "")}</p>
+        <p>Subject: ${escapeHTML(exam.subject || "")}</p>
+        <p>Semester: ${escapeHTML(exam.semester || "Not specified")}</p>
+        <p>Date: ${escapeHTML(exam.date || "")}</p>
+        <p>Total Marks: ${escapeHTML(String(exam.totalMarks ?? ""))}</p>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    console.error("Error loading exams:", error);
+    element.textContent = "Unable to load examinations.";
+  }
+}
+
 /* Select an exam from the saved exam list */
 async function selectExamForResults(examId) {
   const select = $("#resultExam");
