@@ -2958,8 +2958,8 @@ async function generateMarkListReport(output, fromDate, toDate) {
     getRecords("results")
   ]);
 
- const className = $("#markListClass")?.value || "";
-const subject = $("#markListSubject")?.value?.trim() || "";
+ const className = $("#markListFilters #markListClass")?.value || "";
+const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
 
   let filteredResults = results.filter(result =>
     reportDateMatches(result.examDate, fromDate, toDate)
