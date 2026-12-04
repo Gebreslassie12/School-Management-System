@@ -2958,7 +2958,7 @@ async function generateMarkListReport(output, fromDate, toDate) {
     getRecords("results")
   ]);
 
-  const className = $("#markListFilters #markListClass")?.value || "";
+ const className = $("#markListClass")?.value || "";
   const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
 
   let filteredResults = results.filter(result =>
