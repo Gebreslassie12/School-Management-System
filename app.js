@@ -2860,84 +2860,56 @@ async function generatePerformanceReport(output, fromDate, toDate) {
 
 /* EXAMINATION MARK LIST HELPERS */
 
-function getMarkListCategory(examName) {
-  const name = String(examName || "").toLowerCase().trim();
-
-  if (/short\s*test\s*1|test\s*1|st\s*1/.test(name)) return "short1";
-  if (/short\s*test\s*2|test\s*2|st\s*2/.test(name)) return "short2";
-  if (/short\s*test\s*3|test\s*3|st\s*3/.test(name)) return "short3";
-  if (/activit/.test(name)) return "activity";
-  if (/home\s*work|homework|assignment/.test(name)) return "homework";
-  if (/mid\s*(term\s*)?exam|mid\s*examination/.test(name)) return "mid";
-  if (/final\s*(term\s*)?exam|final\s*examination/.test(name)) return "final";
-
-  return "other";
-}
-
-
-function getMarkListBand(percentage) {
-  const value = Number(percentage);
-
-  if (!Number.isFinite(value)) return "N/A";
-  if (value < 50) return "Below 50%";
-  if (value <= 75) return "50–75%";
-  if (value <= 85) return "76–85%";
-
-  return "Above 85%";
-}
-
-
-function calculateMarkListRemark(percentage) {
-  const value = Number(percentage);
-
-  if (!Number.isFinite(value)) return "N/A";
-  if (value < 50) return "Needs Improvement";
-  if (value <= 75) return "Satisfactory";
-  if (value <= 85) return "Good";
-
-  return "Very Good";
-}
-
-
-function getStudentSexLabel(sex) {
-  const value = String(sex || "").trim().toLowerCase();
-
-  if (["m", "male", "ተባ"].includes(value)) return "M (ተባ)";
-  if (["f", "female", "ኣነ"].includes(value)) return "F (ኣነ)";
-
-  return sex || "";
-}
-
-
-function findStudentMark(results, studentId, category) {
-  console.log("Searching:", {
-    studentId,
-    category,
-    results: results.map(r => ({
-      studentId: r.studentId,
-      examName: r.examName,
-      marks: r.marks,
-      totalMarks: r.totalMarks
-    }))
-  });
-
-  const matches = results.filter(result =>
+function findStudentMark(results, markLists, studentId, category) {
+  const resultMatches = results.filter(result =>
     String(result.studentId) === String(studentId) &&
     getMarkListCategory(result.examName) === category
   );
 
-  if (!matches.length) return null;
+  if (resultMatches.length) {
+    resultMatches.sort((a, b) =>
+      String(b.examDate || "").localeCompare(String(a.examDate || ""))
+    );
+    return resultMatches[0];
+  }
 
-  matches.sort((a, b) =>
-    String(b.examDate || "").localeCompare(String(a.examDate || ""))
-  );
+  const fields = {
+    short1: "test1",
+    short2: "test2",
+    short3: "test3",
+    activity: "activity",
+    homework: "homework",
+    mid: "midExam",
+    final: "finalExam"
+  };
 
-  return matches[0];
+  const field = fields[category];
+  if (!field) return null;
+
+  for (const list of (markLists || [])) {
+    const student = (list.students || []).find(item =>
+      String(item.studentId) === String(studentId)
+    );
+
+    if (student && student[field] !== undefined) {
+      return {
+        marks: student[field],
+        totalMarks: field === "midExam" ? 25 :
+                    field === "finalExam" ? 50 : 5
+      };
+    }
+  }
+
+  return null;
 }
 
 
 function getWeightedMark(result, weight) {
   if (!result) return null;
+
+  if (result.totalMarks === undefined) {
+    return Number(result.marks);
+  }
 
   const marks = Number(result.marks);
   const total = Number(result.totalMarks);
@@ -2948,15 +2920,14 @@ function getWeightedMark(result, weight) {
 
   return (marks / total) * weight;
 }
-
-
 /* GENERATE CONSOLIDATED EXAMINATION MARK LIST */
 
 async function generateMarkListReport(output, fromDate, toDate) {
-  const [students, results] = await Promise.all([
-    getRecords("students"),
-    getRecords("results")
-  ]);
+ const [students, results, markLists] = await Promise.all([
+  getRecords("students"),
+  getRecords("results"),
+  getRecords("markLists")
+]);
 
  const className = $("#markListFilters #markListClass")?.value || "";
 const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
