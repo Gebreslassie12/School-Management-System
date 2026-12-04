@@ -1114,6 +1114,7 @@ async function printPerformance(id) {
   }
 }
 
+
 /* ATTENDANCE */
 
 async function loadAttendanceNames() {
@@ -1425,11 +1426,11 @@ async function loadExamOptions() {
   }
 }
 
+/* Load saved examinations */
+
 async function loadExams() {
   const element = $("#examList");
   if (!element) return;
-
-  element.textContent = "Loading exams...";
 
   try {
     const exams = await getRecords("exams");
@@ -1444,7 +1445,7 @@ async function loadExams() {
     );
 
     element.innerHTML = exams.map(exam => `
-      <div class="list-item">
+      <div class="panel">
         <strong>${escapeHTML(exam.name || "")}</strong>
         <p>Class: ${escapeHTML(exam.className || "")}</p>
         <p>Subject: ${escapeHTML(exam.subject || "")}</p>
