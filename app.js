@@ -266,7 +266,7 @@ const pages = {
       <h3>Saved Examinations</h3>
       <div id="examList">Loading exams...</div>
     </div>
-`,
+
 
     <div class="panel">
       <h3>Enter Student Results</h3>
