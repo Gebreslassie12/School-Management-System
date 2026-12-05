@@ -318,18 +318,32 @@ const pages = {
 
       <label>Period</label>
       <input id="markListPeriod" placeholder="e.g. Semester 1">
+<p id="markListMessage"></p>
 
-      <p id="markListMessage"></p>
+
+<label>Saved Mark Lists</label>
+<select id="savedMarkLists" onchange="editMarkList()">
+  <option value="">Select saved mark list</option>
+</select>
 
 <div style="margin: 12px 0;">
   <button type="button" onclick="saveMarkList()">
     Save Mark List
   </button>
 
+  <button type="button" onclick="printMarkList()">
+    Print Mark List
+  </button>
+
   <button type="button" onclick="exportMarkListCSV()">
     Export CSV
   </button>
+
+  <button type="button" onclick="cancelMarkListEdit()">
+    Cancel Edit
+  </button>
 </div>
+
 
 <div style="overflow-x:auto;">
         <table>
@@ -2286,6 +2300,42 @@ editingMarkListId = selected.id;
   }
 }
 
+
+function cancelMarkListEdit() {
+  editingMarkListId = null;
+
+  const savedSelect = $("#savedMarkLists");
+  const message = $("#markListMessage");
+
+  if (savedSelect) savedSelect.value = "";
+
+  if ($("#markListSubject")) {
+    $("#markListSubject").value = "";
+  }
+
+  if ($("#markListPeriod")) {
+    $("#markListPeriod").value = "";
+  }
+
+  const body = $("#assessmentMarkBody");
+
+  if (body) {
+    body.innerHTML = `
+      <tr>
+        <td colspan="13">Select a class first.</td>
+      </tr>
+    `;
+  }
+
+  if ($("#markListClass")) {
+    $("#markListClass").value = "";
+  }
+
+  if (message) {
+    message.textContent = "Mark list editing cancelled.";
+  }
+}
+
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
@@ -3486,6 +3536,7 @@ Object.assign(window, {
   saveMarkList,
   loadSavedMarkLists,
   editMarkList,
+  cancelMarkListEdit,
   printMarkList,
   exportMarkListCSV,
 
