@@ -2938,184 +2938,191 @@ function getStudentSexLabel(sex) {
 /* GENERATE CONSOLIDATED EXAMINATION MARK LIST */
 
 async function generateMarkListReport(output, fromDate, toDate) {
- const [students, results, markLists] = await Promise.all([
-  getRecords("students"),
-  getRecords("results"),
-  getRecords("markLists")
-]);
+  try {
+    const [students, markLists] = await Promise.all([
+      getRecords("students"),
+      getRecords("markLists")
+    ]);
 
- const className = $("#markListFilters #markListClass")?.value || "";
-const subject = $("#markListFilters #markListSubject")?.value?.trim() || "";
+    const className =
+      $("#markListFilters #markListClass")?.value || "";
 
-  let filteredResults = results.filter(result =>
-    reportDateMatches(result.examDate, fromDate, toDate)
-  );
+    const subject =
+      $("#markListFilters #markListSubject")?.value?.trim() || "";
 
-  if (className) {
-    filteredResults = filteredResults.filter(result =>
-      String(result.className || "").trim().toLowerCase() ===
-      className.trim().toLowerCase()
-    );
-  }
+    let filteredLists = markLists.filter(list => {
+      const matchesClass = !className ||
+        String(list.className || "").trim().toLowerCase() ===
+        className.trim().toLowerCase();
 
-  if (subject) {
-    filteredResults = filteredResults.filter(result =>
-      String(result.subject || "").trim().toLowerCase() ===
-      subject.toLowerCase()
-    );
-  }
+      const matchesSubject = !subject ||
+        String(list.subject || "").trim().toLowerCase() ===
+        subject.toLowerCase();
 
-  if (!filteredResults.length) {
-    output.innerHTML = `
-      <h2 style="text-align:center;">EXAMINATION MARK LIST</h2>
-      <p>No examination results match the selected filters.</p>
-    `;
-    return;
-  }
+      const dateValue = list.updatedAt || "";
 
-  const groupedResults = {};
+      const matchesDate =
+        (!fromDate && !toDate) ||
+        reportDateMatches(dateValue, fromDate, toDate);
 
-  filteredResults.forEach(result => {
-    const key = [
-      result.className || "",
-      result.subject || ""
-    ].join("|||");
+      return matchesClass && matchesSubject && matchesDate;
+    });
 
-    if (!groupedResults[key]) groupedResults[key] = [];
-    groupedResults[key].push(result);
-  });
+    if (!filteredLists.length) {
+      output.innerHTML = `
+        <h2 style="text-align:center;">
+          CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST
+        </h2>
+        <p>No saved mark lists match the selected filters.</p>
+      `;
+      return;
+    }
 
-  const sections = Object.values(groupedResults).map(group => {
-    const first = group[0];
+    const sections = filteredLists.map(list => {
+      const rows = (list.students || []).map((mark, index) => {
+        const registeredStudent = students.find(student =>
+          String(student.id) === String(mark.studentId)
+        );
 
-    const groupStudents = students.filter(student =>
-      String(student.className || "").trim().toLowerCase() ===
-      String(first.className || "").trim().toLowerCase()
-    );
+        const test1 = Number(mark.test1 || 0);
+        const test2 = Number(mark.test2 || 0);
+        const test3 = Number(mark.test3 || 0);
+        const activity = Number(mark.activity || 0);
+        const homework = Number(mark.homework || 0);
+        const mid = Number(mark.midExam || 0);
+        const finalExam = Number(mark.finalExam || 0);
 
-    const rows = groupStudents.map((student, index) => {
-      const get = category =>
-        findStudentMark(group, student.id, category);
+        const caTotal =
+          test1 + test2 + test3 + activity + homework + mid;
 
-      const st1 = getWeightedMark(get("short1"), 5);
-      const st2 = getWeightedMark(get("short2"), 5);
-      const st3 = getWeightedMark(get("short3"), 5);
-      const activity = getWeightedMark(get("activity"), 5);
-      const homework = getWeightedMark(get("homework"), 5);
-      const mid = getWeightedMark(get("mid"), 25);
-      const finalExam = getWeightedMark(get("final"), 50);
+        const total = caTotal + finalExam;
 
-      const continuousMarks = [
-        st1, st2, st3, activity, homework, mid
-      ];
+        const grade = mark.grade ||
+          (total >= 85 ? "A" :
+           total >= 76 ? "B" :
+           total >= 50 ? "C" : "F");
 
-      const caTotal = continuousMarks.reduce(
-        (sum, mark) => sum + (mark ?? 0), 0
-      );
+        const remark = mark.remark ||
+          calculateMarkListRemark(total);
 
-      const total = caTotal + (finalExam ?? 0);
-      const hasMarks = continuousMarks.some(mark => mark !== null) ||
-        finalExam !== null;
-
-      const grade =
-        !hasMarks ? "" :
-        total >= 85 ? "A" :
-        total >= 75 ? "B" :
-        total >= 50 ? "C" : "F";
-
-      const remark = hasMarks
-        ? calculateMarkListRemark(total)
-        : "";
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHTML(
+              mark.name || registeredStudent?.name ||
+              registeredStudent?.fullName || ""
+            )}</td>
+            <td>${escapeHTML(registeredStudent?.age ?? "")}</td>
+            <td>${escapeHTML(
+              getStudentSexLabel(
+                registeredStudent?.sex || registeredStudent?.gender
+              )
+            )}</td>
+            <td>${test1.toFixed(2)}</td>
+            <td>${test2.toFixed(2)}</td>
+            <td>${test3.toFixed(2)}</td>
+            <td>${activity.toFixed(2)}</td>
+            <td>${homework.toFixed(2)}</td>
+            <td>${mid.toFixed(2)}</td>
+            <td>${caTotal.toFixed(2)}</td>
+            <td>${finalExam.toFixed(2)}</td>
+            <td>${total.toFixed(2)}</td>
+            <td>${escapeHTML(grade)}</td>
+            <td>${escapeHTML(remark)}</td>
+          </tr>
+        `;
+      }).join("");
 
       return `
-        <tr>
-          <td>${index + 1}</td>
-          <td>${escapeHTML(student.name || student.fullName || "")}</td>
-          <td>${escapeHTML(student.age ?? "")}</td>
-          <td>${escapeHTML(getStudentSexLabel(student.sex || student.gender))}</td>
-          <td>${st1 === null ? "" : st1.toFixed(2)}</td>
-          <td>${st2 === null ? "" : st2.toFixed(2)}</td>
-          <td>${st3 === null ? "" : st3.toFixed(2)}</td>
-          <td>${activity === null ? "" : activity.toFixed(2)}</td>
-          <td>${homework === null ? "" : homework.toFixed(2)}</td>
-          <td>${mid === null ? "" : mid.toFixed(2)}</td>
-          <td>${hasMarks ? caTotal.toFixed(2) : ""}</td>
-          <td>${finalExam === null ? "" : finalExam.toFixed(2)}</td>
-          <td>${hasMarks ? total.toFixed(2) : ""}</td>
-          <td>${grade}</td>
-          <td>${escapeHTML(remark)}</td>
-        </tr>
+        <section class="mark-list-section">
+          <h2>CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST</h2>
+
+          <div class="mark-list-info">
+            <div><strong>School:</strong>
+              ${escapeHTML(currentUser?.displayName || "School")}
+            </div>
+            <div><strong>Class:</strong>
+              ${escapeHTML(list.className || "")}
+            </div>
+            <div><strong>Subject:</strong>
+              ${escapeHTML(list.subject || "")}
+            </div>
+            <div><strong>Period:</strong>
+              ${escapeHTML(list.period || "")}
+            </div>
+          </div>
+
+          <div class="mark-list-table-wrap">
+            <table class="mark-list-table">
+              <thead>
+                <tr>
+                  <th rowspan="2">No.</th>
+                  <th rowspan="2">Name</th>
+                  <th rowspan="2">Age</th>
+                  <th rowspan="2">Sex</th>
+                  <th colspan="7">Continuous Assessment (50%)</th>
+                  <th rowspan="2">Final Exam (50%)</th>
+                  <th rowspan="2">Total (100%)</th>
+                  <th rowspan="2">Grade</th>
+                  <th rowspan="2">Remark</th>
+                </tr>
+                <tr>
+                  <th>Short Test 1 (5%)</th>
+                  <th>Short Test 2 (5%)</th>
+                  <th>Short Test 3 (5%)</th>
+                  <th>Activity (5%)</th>
+                  <th>Homework (5%)</th>
+                  <th>Mid Exam (25%)</th>
+                  <th>Subtotal (50%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows || `
+                  <tr>
+                    <td colspan="15">No students found in this saved mark list.</td>
+                  </tr>
+                `}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mark-list-legend">
+            <h3>Classification / ደረጃ ነጥቢ</h3>
+            <p>
+              <strong>M:</strong> Male (ተባ) |
+              <strong>F:</strong> Female (ኣነ)
+            </p>
+            <p>
+              <strong>Below 50%:</strong> ትሕቲ 50% |
+              <strong>50–75%:</strong> 50–75% |
+              <strong>76–85%:</strong> 76–85% |
+              <strong>Above 85%:</strong> ልዕሊ 85%
+            </p>
+          </div>
+
+          <div class="mark-list-signatures">
+            <div>Subject Teacher: ____________________</div>
+            <div>Department Head: ____________________</div>
+            <div>School Director: ____________________</div>
+            <div>Date: ____________________</div>
+          </div>
+        </section>
       `;
-    }).join("");
+    });
 
-    return `
-      <section class="mark-list-section">
-        <h2>CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST</h2>
+    output.innerHTML = sections.join(
+      `<div style="page-break-after:always;"></div>`
+    );
 
-        <div class="mark-list-info">
-          <div><strong>School:</strong> ${escapeHTML(currentUser?.displayName || "School")}</div>
-          <div><strong>Class:</strong> ${escapeHTML(first.className || "")}</div>
-          <div><strong>Subject:</strong> ${escapeHTML(first.subject || "")}</div>
-          <div><strong>Period:</strong> ${escapeHTML(fromDate || "All dates")} - ${escapeHTML(toDate || "All dates")}</div>
-        </div>
-
-        <div class="mark-list-table-wrap">
-          <table class="mark-list-table">
-            <thead>
-              <tr>
-                <th rowspan="2">No.</th>
-                <th rowspan="2">Name</th>
-                <th rowspan="2">Age</th>
-                <th rowspan="2">Sex</th>
-                <th colspan="7">Continuous Assessment (50%)</th>
-                <th rowspan="2">Final Exam (50%)</th>
-                <th rowspan="2">Total (100%)</th>
-                <th rowspan="2">Grade</th>
-                <th rowspan="2">Remark</th>
-              </tr>
-              <tr>
-                <th>Short Test 1 (5%)</th>
-                <th>Short Test 2 (5%)</th>
-                <th>Short Test 3 (5%)</th>
-                <th>Activity (5%)</th>
-                <th>Homework (5%)</th>
-                <th>Mid Exam (25%)</th>
-                <th>Subtotal (50%)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows || `<tr><td colspan="15">No registered students found.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="mark-list-legend">
-          <h3>Classification / ደረጃ ነጥቢ</h3>
-          <p><strong>M:</strong> Male (ተባ) &nbsp; | &nbsp; <strong>F:</strong> Female (ኣነ)</p>
-          <p>
-            <strong>Below 50%:</strong> ትሕቲ 50% &nbsp; |
-            <strong>50–75%:</strong> 50–75% &nbsp; |
-            <strong>76–85%:</strong> 76–85% &nbsp; |
-            <strong>Above 85%:</strong> ልዕሊ 85%
-          </p>
-        </div>
-
-        <div class="mark-list-signatures">
-          <div>Subject Teacher: ____________________</div>
-          <div>Department Head: ____________________</div>
-          <div>School Director: ____________________</div>
-          <div>Date: ____________________</div>
-        </div>
-      </section>
+  } catch (error) {
+    console.error("Mark list report error:", error);
+    output.innerHTML = `
+      <p>Unable to generate mark list report: ${
+        escapeHTML(error.message)
+      }</p>
     `;
-  });
-
-  output.innerHTML = sections.join(
-    `<div style="page-break-after:always;"></div>`
-  );
+  }
 }
-
-
 /* GENERATE SELECTED REPORT */
 
 async function generateReport() {
