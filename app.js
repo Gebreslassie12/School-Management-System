@@ -320,7 +320,18 @@ const pages = {
       <input id="markListPeriod" placeholder="e.g. Semester 1">
 
       <p id="markListMessage"></p>
-      <div style="overflow-x:auto;">
+
+<div style="margin: 12px 0;">
+  <button type="button" onclick="saveMarkList()">
+    Save Mark List
+  </button>
+
+  <button type="button" onclick="exportMarkListCSV()">
+    Export CSV
+  </button>
+</div>
+
+<div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
