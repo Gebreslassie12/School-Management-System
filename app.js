@@ -308,10 +308,10 @@ const pages = {
     <div class="panel">
       <h3>Continuous Assessment & Final Examination Mark List</h3>
 
-      <label>Select Class</label>
-      <select id="markListClass">
-        <option value="">Select Class</option>
-      </select>
+     <label>Select Class</label>
+<select id="markListClass" onchange="loadMarkListStudents()">
+  <option value="">Select Class</option>
+</select>
 
       <label>Subject</label>
       <input id="markListSubject" placeholder="Enter Subject">
