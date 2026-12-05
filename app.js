@@ -2920,6 +2920,21 @@ function getWeightedMark(result, weight) {
 
   return (marks / total) * weight;
 }
+
+function getStudentSexLabel(sex) {
+  const value = String(sex || "").trim().toLowerCase();
+
+  if (value === "m" || value === "male") {
+    return "M (ተባ)";
+  }
+
+  if (value === "f" || value === "female") {
+    return "F (ኣነ)";
+  }
+
+  return "";
+}
+
 /* GENERATE CONSOLIDATED EXAMINATION MARK LIST */
 
 async function generateMarkListReport(output, fromDate, toDate) {
