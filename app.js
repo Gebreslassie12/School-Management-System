@@ -1964,8 +1964,10 @@ async function loadMarkListClasses() {
 }
 
 
+
 async function loadMarkListStudents() {
-const className = $("#examMarkListClass")?.value;
+  const className = $("#markListClass")?.value;
+  const body = $("#assessmentMarkBody");
   const body = $("#assessmentMarkBody");
 
   if (!body) return;
