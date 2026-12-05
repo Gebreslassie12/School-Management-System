@@ -2566,10 +2566,10 @@ function changeReportType() {
       "afterend",
       `
         <div id="markListFilters" class="panel">
-          <label>Class</label>
-          <select id="markListClass">
-            <option value="">All Classes</option>
-          </select>
+          <label>Select Class</label>
+<select id="markListClass" onchange="loadMarkListStudents()">
+  <option value="">Select Class</option>
+</select>
 
           <label>Subject</label>
           <select id="markListSubject">
