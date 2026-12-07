@@ -310,8 +310,8 @@ const pages = {
       <h3>Continuous Assessment & Final Examination Mark List</h3>
 
      <label>Select Class</label>
-<select id="reportMarkListClass">
-  <option value="">All Classes</option>
+<select id="markListClass" onchange="loadMarkListStudents()">
+  <option value="">Select Class</option>
 </select>
 
       <label>Subject</label>
