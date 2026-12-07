@@ -1,3 +1,4 @@
+
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { auth } from "./firebase.js";
 
@@ -2278,9 +2279,22 @@ async function editMarkList() {
       return;
     }
 
-    $("#markListClass").value = selected.className || "";
-$("#markListSubject").value = selected.subject || "";
-$("#markListPeriod").value = selected.period || "";
+   const classSelect = $("#markListClass");
+const subjectInput = $("#markListSubject");
+const periodInput = $("#markListPeriod");
+
+if (!classSelect || !subjectInput || !periodInput) {
+  throw new Error(
+    "Missing field: " +
+    (!classSelect ? "markListClass " : "") +
+    (!subjectInput ? "markListSubject " : "") +
+    (!periodInput ? "markListPeriod" : "")
+  );
+}
+
+classSelect.value = selected.className || "";
+subjectInput.value = selected.subject || "";
+periodInput.value = selected.period || "";
 
 await loadMarkListStudents();
 editingMarkListId = selected.id;
