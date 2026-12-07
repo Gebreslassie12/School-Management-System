@@ -1818,6 +1818,13 @@ async function loadResults() {
                   <th>Student</th>
                   <th>Student ID</th>
                   <th>Mark</th>
+              
+                  
+                  
+                  
+                  
+                  
+                  
                   <th>Total</th>
                   <th>Percentage</th>
                   <th>Grade</th>
@@ -2165,10 +2172,10 @@ async function saveMarkList() {
     const finalExam = getMark("finalExam");
     const total = ca + finalExam;
 
-    return {
-      studentId: row.dataset.studentId,
-      name: row.cells[1].textContent,
-      code: row.cells[2].textContent,
+   return {
+  studentId: row.dataset.studentId,
+  name: row.cells[1].textContent.trim(),
+  code: row.cells[2].textContent.trim(),
       test1: getMark("test1"),
       test2: getMark("test2"),
       test3: getMark("test3"),
@@ -2414,16 +2421,24 @@ function printMarkList() {
       <p><strong>Period:</strong> ${escapeHTML(period)}</p>
 
       <table>
-        <thead>
-          <tr>
-            <th>No.</th><th>Student Name</th><th>ID</th>
-            <th>Test 1 /5</th><th>Test 2 /5</th><th>Test 3 /5</th>
-            <th>Activity /5</th><th>Homework /5</th>
-            <th>Mid Exam /25</th><th>CA /50</th>
-            <th>Final /50</th><th>Total /100</th>
-            <th>Grade</th><th>Remark</th>
-          </tr>
-        </thead>
+       <thead>
+  <tr>
+    <th>No.</th>
+    <th>Student Name</th>
+    <th>Student ID</th>
+    <th>Short Test 1 /5</th>
+    <th>Short Test 2 /5</th>
+    <th>Short Test 3 /5</th>
+    <th>Activity /5</th>
+    <th>Homework /5</th>
+    <th>Mid Exam /25</th>
+    <th>CA /50</th>
+    <th>Final Exam /50</th>
+    <th>Total /100</th>
+    <th>Grade</th>
+    <th>Remark</th>
+  </tr>
+</thead>
         <tbody>${tableRows}</tbody>
       </table>
       <script>
