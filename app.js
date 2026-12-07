@@ -2332,7 +2332,7 @@ function cancelMarkListEdit() {
   if (body) {
     body.innerHTML = `
       <tr>
-        <td colspan="13">Select a class first.</td>
+        <td colspan="14">Select a class first.</td>
       </tr>
     `;
   }
