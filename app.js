@@ -2123,9 +2123,15 @@ function calculateMarkListRow(input) {
   }
 
   row.querySelector(".ca-total").textContent = ca.toFixed(2);
-  row.querySelector(".final-total").textContent = total.toFixed(2);
-  row.querySelector(".grade").textContent = grade;
-  row.querySelector(".remark").textContent = remark;
+row.querySelector(".final-total").textContent = finalExam.toFixed(2);
+
+const totalCell = row.querySelector(".total");
+if (totalCell) {
+  totalCell.textContent = total.toFixed(2);
+}
+
+row.querySelector(".grade").textContent = grade;
+row.querySelector(".remark").textContent = remark;
 }
 
 
@@ -2278,7 +2284,9 @@ $("#markListPeriod").value = selected.period || "";
 await loadMarkListStudents();
 editingMarkListId = selected.id;
 
-    const savedStudents = selected.students || {};
+   const savedStudents = Array.isArray(selected.students)
+  ? selected.students
+  : [];
 
     document.querySelectorAll(
       "#assessmentMarkBody tr[data-student-id]"
@@ -2380,7 +2388,7 @@ function printMarkList() {
         <td>${marks("midExam")}</td>
         <td>${row.querySelector(".ca-total").textContent}</td>
         <td>${marks("finalExam")}</td>
-        <td>${row.querySelector(".final-total").textContent}</td>
+        <td>${row.querySelector(".total")?.textContent || "0"}</td>
         <td>${row.querySelector(".grade").textContent}</td>
         <td>${row.querySelector(".remark").textContent}</td>
       </tr>
@@ -2503,7 +2511,7 @@ function exportMarkListCSV() {
         mark("midExam"),
         row.querySelector(".ca-total").textContent,
         mark("finalExam"),
-        row.querySelector(".final-total").textContent,
+       row.querySelector(".total")?.textContent || "0",
         row.querySelector(".grade").textContent,
         row.querySelector(".remark").textContent
       ];
