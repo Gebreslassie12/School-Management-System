@@ -1936,7 +1936,8 @@ async function removeExam(examId) {
 /* CONTINUOUS ASSESSMENT MARK LIST */
 
 async function loadMarkListClasses() {
-  const select = $("#markListClass");
+  const select = document.getElementById("markListClass");
+console.log("Mark List Class dropdown:", select);
   if (!select) return;
 
   const previousValue = select.value;
