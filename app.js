@@ -309,8 +309,8 @@ const pages = {
       <h3>Continuous Assessment & Final Examination Mark List</h3>
 
      <label>Select Class</label>
-<select id="markListClass" onchange="loadMarkListStudents()">
-  <option value="">Select Class</option>
+<select id="reportMarkListClass">
+  <option value="">All Classes</option>
 </select>
 
       <label>Subject</label>
@@ -2039,10 +2039,11 @@ async function loadMarkListStudents() {
           </td>
         `).join("")}
 
-        <td class="ca-total">0</td>
-        <td class="final-total">0</td>
-        <td class="grade">F</td>
-        <td class="remark">Fail</td>
+       <td class="ca-total">0</td>
+<td class="final-total">0</td>
+<td class="total">0</td>
+<td class="grade">F</td>
+<td class="remark">Fail</td>
       </tr>
     `).join("");
 
@@ -2597,9 +2598,9 @@ function changeReportType() {
 </select>
 
           <label>Subject</label>
-          <select id="markListSubject">
-            <option value="">All Subjects</option>
-          </select>
+         <select id="reportMarkListSubject">
+  <option value="">All Subjects</option>
+</select>
         </div>
       `
     );
@@ -2623,9 +2624,8 @@ async function loadMarkListFilters() {
       getRecords("exams")
     ]);
 
-    const classSelect = $("#markListFilters #markListClass");
-    const subjectSelect = $("#markListFilters #markListSubject");
-
+    const classSelect = $("#markListFilters #reportMarkListClass");
+const subjectSelect = $("#markListFilters #reportMarkListSubject");
     if (classSelect) {
       classSelect.innerHTML =
         `<option value="">All Classes</option>` +
@@ -3033,10 +3033,10 @@ async function generateMarkListReport(output, fromDate, toDate) {
     ]);
 
     const className =
-      $("#markListFilters #markListClass")?.value || "";
+  $("#markListFilters #reportMarkListClass")?.value || "";
 
-    const subject =
-      $("#markListFilters #markListSubject")?.value?.trim() || "";
+const subject =
+  $("#markListFilters #reportMarkListSubject")?.value?.trim() || "";
 
     let filteredLists = markLists.filter(list => {
       const matchesClass = !className ||
