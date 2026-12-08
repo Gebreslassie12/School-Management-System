@@ -2306,6 +2306,17 @@ editingMarkListId = selected.id;
   ? selected.students
   : [];
 
+
+
+console.log("Selected mark list:", selected);
+console.log("Saved students:", savedStudents);
+console.log("First saved student ID:", savedStudents[0]?.studentId);
+console.log(
+  "Current table student ID:",
+  document.querySelector("#assessmentMarkBody tr[data-student-id]")?.dataset.studentId
+);
+    
+    
     document.querySelectorAll(
       "#assessmentMarkBody tr[data-student-id]"
     ).forEach(row => {
