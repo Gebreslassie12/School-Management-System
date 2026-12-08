@@ -2052,9 +2052,9 @@ async function loadMarkListStudents() {
 
     const message = $("#markListMessage");
     if (message) {
-      message.textContent = students.length > 70
-        ? "Only the first 70 students are displayed."
-        : `${classStudents.length} students loaded.`;
+     message.textContent = classStudents.length > 70
+  ? "Only the first 70 students are displayed."
+  : `${classStudents.length} students loaded.`;
     }
 
   } catch (error) {
@@ -2132,8 +2132,11 @@ if (totalCell) {
   totalCell.textContent = total.toFixed(2);
 }
 
-row.querySelector(".grade").textContent = grade;
-row.querySelector(".remark").textContent = remark;
+const gradeCell = row.querySelector(".grade");
+const remarkCell = row.querySelector(".remark");
+
+if (gradeCell) gradeCell.textContent = grade;
+if (remarkCell) remarkCell.textContent = remark;
 }
 
 
