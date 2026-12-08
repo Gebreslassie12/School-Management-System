@@ -2306,6 +2306,7 @@ editingMarkListId = selected.id;
   ? selected.students
   : [];
 
+console.log("SAVED STUDENTS:", JSON.stringify(savedStudents, null, 2));
 
 
 console.log("Selected mark list:", selected);
