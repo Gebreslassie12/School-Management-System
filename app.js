@@ -573,6 +573,7 @@ async function saveRecord(collectionName, name, code, messageId, reloadFunction)
   }
 }
 
+
 async function addStudent() {
   const name = $("#studentName")?.value.trim() || "";
   const code = $("#studentId")?.value.trim() || "";
@@ -580,20 +581,61 @@ async function addStudent() {
   const ageValue = $("#studentAge")?.value || "";
   const sex = $("#studentSex")?.value || "";
   const message = $("#studentMessage");
+
   if (!name || !code || !className || !ageValue || !sex) {
-    if (message) message.textContent = "Please complete all student fields.";
+    if (message) {
+      message.textContent = "Please complete all student fields.";
+    }
     return;
   }
+
   try {
-    await addRecord("students", { name, code, className, age: Number(ageValue), sex });
-    if (message) message.textContent = "Student registered successfully.";
-    ["#studentName", "#studentId", "#studentAge"].forEach(id => { const el=$(id); if(el) el.value=""; });
-    if($("#studentClass")) $("#studentClass").value="";
-    if($("#studentSex")) $("#studentSex").value="";
-    await loadStudents(); await loadDashboard();
-  } catch(error) {
+    // Check whether this Student ID already exists
+    const students = await getRecords("students");
+
+    const duplicate = students.some(student =>
+      String(student.code || "").trim().toLowerCase() ===
+      code.toLowerCase()
+    );
+
+    if (duplicate) {
+      if (message) {
+        message.textContent =
+          "This Student ID already exists. Please use a different ID.";
+      }
+      return;
+    }
+
+    // Register student if ID is unique
+    await addRecord("students", {
+      name,
+      code,
+      className,
+      age: Number(ageValue),
+      sex
+    });
+
+    if (message) {
+      message.textContent = "Student registered successfully.";
+    }
+
+    ["#studentName", "#studentId", "#studentAge"].forEach(id => {
+      const el = $(id);
+      if (el) el.value = "";
+    });
+
+    if ($("#studentClass")) $("#studentClass").value = "";
+    if ($("#studentSex")) $("#studentSex").value = "";
+
+    await loadStudents();
+    await loadDashboard();
+
+  } catch (error) {
     console.error(error);
-    if(message) message.textContent = "Error: " + error.message;
+
+    if (message) {
+      message.textContent = "Error: " + error.message;
+    }
   }
 }
 
@@ -607,18 +649,58 @@ async function loadStudentClasses() {
   } catch(error) { console.error(error); select.innerHTML=`<option value="">Unable to load classes</option>`; }
 }
 
-async function addTeacher() {
-  const saved = await saveRecord(
-    "teachers",
-    $("#teacherName").value,
-    $("#teacherId").value,
-    "teacherMessage",
-    loadTeachers
-  );
 
-  if (saved) {
+async function addTeacher() {
+  const name = $("#teacherName")?.value.trim() || "";
+  const code = $("#teacherId")?.value.trim() || "";
+  const message = $("#teacherMessage");
+
+  if (!name || !code) {
+    if (message) {
+      message.textContent = "Please enter teacher name and ID.";
+    }
+    return;
+  }
+
+  try {
+    // Check whether this Teacher ID already exists
+    const teachers = await getRecords("teachers");
+
+    const duplicate = teachers.some(teacher =>
+      String(teacher.code || "").trim().toLowerCase() ===
+      code.toLowerCase()
+    );
+
+    if (duplicate) {
+      if (message) {
+        message.textContent =
+          "This Teacher ID already exists. Please use a different ID.";
+      }
+      return;
+    }
+
+    // Register teacher if ID is unique
+    await addRecord("teachers", {
+      name,
+      code
+    });
+
+    if (message) {
+      message.textContent = "Teacher registered successfully.";
+    }
+
     $("#teacherName").value = "";
     $("#teacherId").value = "";
+
+    await loadTeachers();
+    await loadDashboard();
+
+  } catch (error) {
+    console.error(error);
+
+    if (message) {
+      message.textContent = "Error: " + error.message;
+    }
   }
 }
 
