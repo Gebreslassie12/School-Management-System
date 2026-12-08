@@ -24,6 +24,7 @@ const allowedCollections = [
   "markLists"
 ];
 
+// Get the current school's collection
 function getSchoolCollection(name) {
   const user = auth.currentUser;
 
@@ -38,6 +39,7 @@ function getSchoolCollection(name) {
   return collection(db, "schools", user.uid, name);
 }
 
+// Get a document from the current school's collection
 function getSchoolDocument(name, id) {
   const user = auth.currentUser;
 
@@ -49,9 +51,14 @@ function getSchoolDocument(name, id) {
     throw new Error("Invalid collection name.");
   }
 
+  if (!id) {
+    throw new Error("Document ID is required.");
+  }
+
   return doc(db, "schools", user.uid, name, id);
 }
 
+// Add a new record
 export async function addRecord(name, data) {
   return await addDoc(getSchoolCollection(name), {
     ...data,
@@ -59,15 +66,17 @@ export async function addRecord(name, data) {
   });
 }
 
+// Get all records
 export async function getRecords(name) {
   const snapshot = await getDocs(getSchoolCollection(name));
 
   return snapshot.docs.map(item => ({
-    id: item.id,
-    ...item.data()
+    ...item.data(),
+    id: item.id
   }));
 }
 
+// Update an existing record
 export async function updateRecord(name, id, data) {
   return await updateDoc(
     getSchoolDocument(name, id),
@@ -75,12 +84,14 @@ export async function updateRecord(name, id, data) {
   );
 }
 
+// Delete a record
 export async function deleteRecord(name, id) {
   return await deleteDoc(
     getSchoolDocument(name, id)
   );
 }
 
+// Find records by a specific field
 export async function findRecords(name, field, value) {
   const q = query(
     getSchoolCollection(name),
@@ -90,7 +101,7 @@ export async function findRecords(name, field, value) {
   const snapshot = await getDocs(q);
 
   return snapshot.docs.map(item => ({
-    id: item.id,
-    ...item.data()
+    ...item.data(),
+    id: item.id
   }));
 }
