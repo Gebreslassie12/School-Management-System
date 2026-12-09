@@ -990,6 +990,7 @@ async function loadPerformanceTeachers() {
   }
 }
 
+
 function renderPerformanceAreas() {
   const container = $("#performanceAreas");
   if (!container) return;
@@ -997,6 +998,17 @@ function renderPerformanceAreas() {
   container.innerHTML = performanceAreas.map((area, index) => `
     <div class="panel">
       <label><strong>${index + 1}. ${escapeHTML(area)}</strong></label>
+
+      <div style="display:flex; gap:8px; margin:8px 0;">
+        <button type="button" onclick="editPerformanceArea(${index})">
+          Edit
+        </button>
+
+        <button type="button" onclick="deletePerformanceArea(${index})">
+          Delete
+        </button>
+      </div>
+
       <select class="performance-rating"
         data-area="${escapeHTML(area)}"
         onchange="updatePerformanceScore()">
@@ -1030,6 +1042,43 @@ function addPerformanceArea() {
   input.value = "";
   message.textContent = "Performance area added successfully!";
   renderPerformanceAreas();
+}
+
+function editPerformanceArea(index) {
+  const oldArea = performanceAreas[index];
+  const newArea = prompt("Edit Performance Area:", oldArea);
+
+  if (newArea === null) return;
+
+  const updatedArea = newArea.trim();
+
+  if (!updatedArea) {
+    alert("Performance area cannot be empty.");
+    return;
+  }
+
+  if (performanceAreas.some((item, i) =>
+    i !== index && item.toLowerCase() === updatedArea.toLowerCase()
+  )) {
+    alert("This performance area already exists.");
+    return;
+  }
+
+  performanceAreas[index] = updatedArea;
+
+  renderPerformanceAreas();
+  $("#areaMessage").textContent = "Performance area updated successfully!";
+}
+
+function deletePerformanceArea(index) {
+  const area = performanceAreas[index];
+
+  if (!confirm(`Are you sure you want to delete "${area}"?`)) return;
+
+  performanceAreas.splice(index, 1);
+
+  renderPerformanceAreas();
+  $("#areaMessage").textContent = "Performance area deleted successfully!";
 }
 
 function getPerformanceResult(percentage) {
