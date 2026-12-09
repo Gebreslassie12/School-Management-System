@@ -573,6 +573,95 @@ async function saveRecord(collectionName, name, code, messageId, reloadFunction)
   }
 }
 
+async function editStudent(id) {
+  try {
+    const students = await getRecords("students");
+    const student = students.find(item => String(item.id) === String(id));
+
+    if (!student) {
+      alert("Student not found.");
+      return;
+    }
+
+    $("#studentName").value = student.name || "";
+    $("#studentId").value = student.code || "";
+    $("#studentClass").value = student.className || "";
+    $("#studentAge").value = student.age ?? "";
+    $("#studentSex").value = student.sex || "";
+    $("#editingStudentId").value = student.id;
+
+    $("#addStudentButton").style.display = "none";
+    $("#updateStudentButton").style.display = "inline-block";
+    $("#cancelStudentButton").style.display = "inline-block";
+    $("#studentMessage").textContent = "Editing student information.";
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to edit student: " + error.message);
+  }
+}
+
+async function updateStudent() {
+  const id = $("#editingStudentId")?.value || "";
+  const name = $("#studentName")?.value.trim() || "";
+  const code = $("#studentId")?.value.trim() || "";
+  const className = $("#studentClass")?.value || "";
+  const ageValue = $("#studentAge")?.value || "";
+  const sex = $("#studentSex")?.value || "";
+  const message = $("#studentMessage");
+
+  if (!id || !name || !code || !className || !ageValue || !sex) {
+    if (message) message.textContent = "Please complete all student fields.";
+    return;
+  }
+
+  try {
+    const students = await getRecords("students");
+
+    const duplicate = students.some(student =>
+      String(student.id) !== String(id) &&
+      String(student.code || "").trim().toLowerCase() === code.toLowerCase()
+    );
+
+    if (duplicate) {
+      message.textContent = "This Student ID already exists. Please use a different ID.";
+      return;
+    }
+
+    await updateRecord("students", id, {
+      name,
+      code,
+      className,
+      age: Number(ageValue),
+      sex
+    });
+
+    await loadStudents();
+    await loadDashboard();
+    cancelStudentEdit();
+
+    if (message) message.textContent = "Student updated successfully.";
+
+  } catch (error) {
+    console.error(error);
+    if (message) message.textContent = "Update error: " + error.message;
+  }
+}
+
+function cancelStudentEdit() {
+  ["#studentName", "#studentId", "#studentAge"].forEach(selector => {
+    if ($(selector)) $(selector).value = "";
+  });
+
+  if ($("#studentClass")) $("#studentClass").value = "";
+  if ($("#studentSex")) $("#studentSex").value = "";
+  if ($("#editingStudentId")) $("#editingStudentId").value = "";
+
+  if ($("#addStudentButton")) $("#addStudentButton").style.display = "inline-block";
+  if ($("#updateStudentButton")) $("#updateStudentButton").style.display = "none";
+  if ($("#cancelStudentButton")) $("#cancelStudentButton").style.display = "none";
+  if ($("#studentMessage")) $("#studentMessage").textContent = "";
+}
 
 async function addStudent() {
   const name = $("#studentName")?.value.trim() || "";
