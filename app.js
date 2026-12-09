@@ -60,20 +60,52 @@ const pages = {
     </div>
   `,
 
-  students: `
-    <h2>Student Management</h2>
-    <div class="panel">
-      <h3>Register Student</h3>
-      <label>Student Full Name</label><input id="studentName" placeholder="Student full name">
-      <label>Student ID</label><input id="studentId" placeholder="Student ID">
-      <label>Class</label><select id="studentClass"><option value="">Loading classes...</option></select>
-      <label>Age</label><input id="studentAge" type="number" min="1" max="100" placeholder="Age">
-      <label>Sex</label><select id="studentSex"><option value="">Select sex</option><option value="Male">Male</option><option value="Female">Female</option></select>
-      <button onclick="addStudent()">Add Student</button>
-      <p id="studentMessage"></p>
-      <div id="studentList"></div>
-    </div>
-  `,
+  
+students: `
+  <h2>Student Management</h2>
+  <div class="panel">
+    <h3>Register Student</h3>
+
+    <label>Student Full Name</label>
+    <input id="studentName" placeholder="Student full name">
+
+    <label>Student ID</label>
+    <input id="studentId" placeholder="Student ID">
+
+    <label>Class</label>
+    <select id="studentClass">
+      <option value="">Loading classes...</option>
+    </select>
+
+    <label>Age</label>
+    <input id="studentAge" type="number" min="1" max="100" placeholder="Age">
+
+    <label>Sex</label>
+    <select id="studentSex">
+      <option value="">Select sex</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+    </select>
+
+    <input type="hidden" id="editingStudentId">
+
+    <button id="addStudentButton" onclick="addStudent()">
+      Add Student
+    </button>
+
+    <button id="updateStudentButton" onclick="updateStudent()" style="display:none;">
+      Update Student
+    </button>
+
+    <button id="cancelStudentButton" onclick="cancelStudentEdit()" style="display:none;">
+      Cancel
+    </button>
+
+    <p id="studentMessage"></p>
+    <div id="studentList"></div>
+  </div>
+`,
+
 
   
 teachers: `
