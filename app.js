@@ -75,17 +75,39 @@ const pages = {
     </div>
   `,
 
-  teachers: `
-    <h2>Teacher Management</h2>
-    <div class="panel">
-      <h3>Register Teacher</h3>
-      <input id="teacherName" placeholder="Teacher full name">
-      <input id="teacherId" placeholder="Teacher ID">
-      <button onclick="addTeacher()">Add Teacher</button>
-      <p id="teacherMessage"></p>
-      <div id="teacherList"></div>
-    </div>
-  `,
+  
+teachers: `
+  <h2>Teacher Management</h2>
+  <div class="panel">
+    <h3>Register Teacher</h3>
+
+    <label>Teacher Full Name</label>
+    <input id="teacherName" placeholder="Teacher full name">
+
+    <label>Teacher ID</label>
+    <input id="teacherId" placeholder="Teacher ID">
+
+    <input type="hidden" id="editingTeacherId">
+
+    <button id="addTeacherButton" onclick="addTeacher()">
+      Add Teacher
+    </button>
+
+    <button id="updateTeacherButton"
+      onclick="updateTeacher()" style="display:none;">
+      Update Teacher
+    </button>
+
+    <button id="cancelTeacherButton"
+      onclick="cancelTeacherEdit()" style="display:none;">
+      Cancel
+    </button>
+
+    <p id="teacherMessage"></p>
+    <div id="teacherList"></div>
+  </div>
+`,
+
 
   classes: `
     <h2>Classes & Subjects</h2>
@@ -489,6 +511,7 @@ function showPage(page, button) {
 
 /* STUDENTS, TEACHERS AND CLASSES */
 
+
 async function displayRecords(collectionName, elementId) {
   const element = document.getElementById(elementId);
   if (!element) return;
@@ -505,9 +528,20 @@ async function displayRecords(collectionName, elementId) {
 
     element.innerHTML = records.map(record => `
       <div class="panel">
-        <strong>${escapeHTML(record.name)}</strong>
+        <strong>${escapeHTML(record.name || "")}</strong>
         <p>${escapeHTML(record.code || "")}</p>
-        <button onclick="removeRecord('${escapeHTML(record.id)}','${collectionName}')">Delete</button>
+
+        ${collectionName === "students"
+          ? `<button onclick="editStudent('${escapeHTML(record.id)}')">Edit</button>`
+          : ""}
+
+        ${collectionName === "teachers"
+          ? `<button onclick="editTeacher('${escapeHTML(record.id)}')">Edit</button>`
+          : ""}
+
+        <button onclick="removeRecord('${escapeHTML(record.id)}','${collectionName}')">
+          Delete
+        </button>
       </div>
     `).join("");
 
@@ -792,6 +826,91 @@ async function addTeacher() {
     }
   }
 }
+
+
+async function editTeacher(id) {
+  try {
+    const teachers = await getRecords("teachers");
+    const teacher = teachers.find(item =>
+      String(item.id) === String(id)
+    );
+
+    if (!teacher) {
+      alert("Teacher not found.");
+      return;
+    }
+
+    $("#teacherName").value = teacher.name || "";
+    $("#teacherId").value = teacher.code || "";
+    $("#editingTeacherId").value = teacher.id;
+
+    $("#addTeacherButton").style.display = "none";
+    $("#updateTeacherButton").style.display = "inline-block";
+    $("#cancelTeacherButton").style.display = "inline-block";
+
+    $("#teacherMessage").textContent = "Editing teacher information.";
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to edit teacher: " + error.message);
+  }
+}
+
+async function updateTeacher() {
+  const id = $("#editingTeacherId")?.value || "";
+  const name = $("#teacherName")?.value.trim() || "";
+  const code = $("#teacherId")?.value.trim() || "";
+  const message = $("#teacherMessage");
+
+  if (!id || !name || !code) {
+    message.textContent = "Please enter teacher name and ID.";
+    return;
+  }
+
+  try {
+    const teachers = await getRecords("teachers");
+
+    const duplicate = teachers.some(teacher =>
+      String(teacher.id) !== String(id) &&
+      String(teacher.code || "").trim().toLowerCase() ===
+      code.toLowerCase()
+    );
+
+    if (duplicate) {
+      message.textContent =
+        "This Teacher ID already exists. Please use a different ID.";
+      return;
+    }
+
+    await updateRecord("teachers", id, {
+      name,
+      code
+    });
+
+    await loadTeachers();
+    await loadDashboard();
+    cancelTeacherEdit();
+
+    message.textContent = "Teacher updated successfully.";
+
+  } catch (error) {
+    console.error(error);
+    message.textContent = "Update error: " + error.message;
+  }
+}
+
+function cancelTeacherEdit() {
+  $("#teacherName").value = "";
+  $("#teacherId").value = "";
+  $("#editingTeacherId").value = "";
+
+  $("#addTeacherButton").style.display = "inline-block";
+  $("#updateTeacherButton").style.display = "none";
+  $("#cancelTeacherButton").style.display = "none";
+
+  $("#teacherMessage").textContent = "";
+}
+
 
 async function addClass() {
   const saved = await saveRecord(
@@ -2755,6 +2874,9 @@ window.updateStudent = updateStudent;
 window.cancelStudentEdit = cancelStudentEdit;
 window.showPage = showPage;
 window.removeRecord = removeRecord;
+window.editTeacher = editTeacher;
+window.updateTeacher = updateTeacher;
+window.cancelTeacherEdit = cancelTeacherEdit;
 
 /* DELETE RECORDS */
 
@@ -3807,3 +3929,4 @@ onAuthStateChanged(auth, user => {
     `;
   }
 });
+
