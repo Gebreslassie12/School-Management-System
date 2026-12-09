@@ -2659,6 +2659,14 @@ function exportMarkListCSV() {
   URL.revokeObjectURL(url);
 }
 
+// Make functions available to HTML onclick handlers
+window.addStudent = addStudent;
+window.editStudent = editStudent;
+window.updateStudent = updateStudent;
+window.cancelStudentEdit = cancelStudentEdit;
+window.showPage = showPage;
+window.removeRecord = removeRecord;
+
 /* DELETE RECORDS */
 
 async function removeRecord(id, collectionName) {
