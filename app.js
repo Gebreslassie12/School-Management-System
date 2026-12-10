@@ -1243,6 +1243,78 @@ async function loadPerformanceRecords() {
   }
 }
 
+
+async function savePerformance() {
+  if (performanceSaving) return;
+
+  const message = $("#performanceMessage");
+  const button = $("#savePerformanceButton");
+  const evaluation = getPerformanceFormData();
+  const result = calculatePerformance();
+
+  if (!evaluation.teacherId) {
+    message.textContent = "Please select a teacher.";
+    return;
+  }
+
+  if (!evaluation.date) {
+    message.textContent = "Please select an evaluation date.";
+    return;
+  }
+
+  if (!result.completed || result.completed !==
+      document.querySelectorAll(".performance-rating").length) {
+    message.textContent = "Please rate all performance areas.";
+    return;
+  }
+
+  performanceSaving = true;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = editingPerformanceId
+      ? "Updating..."
+      : "Saving...";
+  }
+
+  try {
+    if (editingPerformanceId) {
+      await updateRecord(
+        "performance",
+        editingPerformanceId,
+        evaluation
+      );
+
+      message.textContent = "Evaluation updated successfully!";
+    } else {
+      await addRecord("performance", evaluation);
+
+      message.textContent = "Evaluation saved successfully!";
+    }
+
+    editingPerformanceId = null;
+
+    if ($("#cancelPerformanceEdit")) {
+      $("#cancelPerformanceEdit").style.display = "none";
+    }
+
+    await loadPerformanceRecords();
+
+  } catch (error) {
+    console.error(error);
+    message.textContent = "Error: " + error.message;
+
+  } finally {
+    performanceSaving = false;
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Save Evaluation";
+    }
+  }
+}
+
+
 async function editPerformance(id) {
   try {
     const records = await getRecords("performance");
