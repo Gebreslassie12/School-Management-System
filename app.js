@@ -1168,8 +1168,15 @@ function getPerformanceFormData() {
     principalName: $("#principalName").value.trim(),
     principalSignature: $("#principalSignature").value.trim(),
     principalDate: $("#principalDate").value,
-    teacherComment: $("#teacherComment").value.trim(),
-    teacherSignature: $("#teacherSignature").value.trim(),
+    
+teacherComment: $("#teacherComment").value.trim(),
+teacherSignature: $("#teacherSignature").value.trim(),
+teacherSignatureDate: $("#teacherSignatureDate").value,
+evaluatorName: $("#evaluatorName").value.trim(),
+evaluatorPosition: $("#evaluatorPosition").value.trim()
+  };
+}
+
 function renderPerformanceAreas() {
   const container = $("#performanceAreas");
   if (!container) return;
