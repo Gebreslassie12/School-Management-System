@@ -1179,63 +1179,7 @@ function renderPerformanceAreas() {
   updatePerformanceScore();
 }
 
-function addPerformanceArea() {
-  const input = $("#newPerformanceArea");
-  const message = $("#areaMessage");
-  const area = input.value.trim();
 
-  if (!area) {
-    message.textContent = "Please enter a performance area.";
-    return;
-  }
-
-  if (performanceAreas.some(item => item.toLowerCase() === area.toLowerCase())) {
-    message.textContent = "This performance area already exists.";
-    return;
-  }
-
-  performanceAreas.push(area);
-  input.value = "";
-  message.textContent = "Performance area added successfully!";
-  renderPerformanceAreas();
-}
-
-function editPerformanceArea(index) {
-  const oldArea = performanceAreas[index];
-  const newArea = prompt("Edit Performance Area:", oldArea);
-
-  if (newArea === null) return;
-
-  const updatedArea = newArea.trim();
-
-  if (!updatedArea) {
-    alert("Performance area cannot be empty.");
-    return;
-  }
-
-  if (performanceAreas.some((item, i) =>
-    i !== index && item.toLowerCase() === updatedArea.toLowerCase()
-  )) {
-    alert("This performance area already exists.");
-    return;
-  }
-
-  performanceAreas[index] = updatedArea;
-
-  renderPerformanceAreas();
-  $("#areaMessage").textContent = "Performance area updated successfully!";
-}
-
-function deletePerformanceArea(index) {
-  const area = performanceAreas[index];
-
-  if (!confirm(`Are you sure you want to delete "${area}"?`)) return;
-
-  performanceAreas.splice(index, 1);
-
-  renderPerformanceAreas();
-  $("#areaMessage").textContent = "Performance area deleted successfully!";
-}
 async function loadPerformanceRecords() {
   const element = $("#performanceList");
   if (!element) return;
