@@ -1261,15 +1261,23 @@ async function editPerformance(id) {
     $("#performanceDate").value = record.date || "";
     $("#performanceYear").value = record.academicYear || "";
 
-    performanceAreas = (record.areas || []).map(area => area.name);
-    renderPerformanceAreas();
+   performanceAreas = (record.areas || []).map(area =>
+  typeof area === "string" ? area : area.name
+);
 
-    document.querySelectorAll(".performance-rating").forEach((select, index) => {
-      const savedArea = (record.areas || [])[index];
-      if (savedArea) select.value = String(savedArea.score);
-    });
+renderPerformanceAreas();
 
-    updatePerformanceScore();
+document.querySelectorAll(".performance-rating").forEach((select, index) => {
+  const savedArea = (record.areas || [])[index];
+
+  if (savedArea !== undefined) {
+    select.value = String(
+      typeof savedArea === "object" ? savedArea.score : ""
+    );
+  }
+});
+
+updatePerformanceScore();
 
     const fields = {
       teacherStrengths: record.strengths,
