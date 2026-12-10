@@ -991,37 +991,7 @@ async function loadPerformanceTeachers() {
 }
 
 
-function renderPerformanceAreas() {
-  const container = $("#performanceAreas");
-  if (!container) return;
 
-  container.innerHTML = performanceAreas.map((area, index) => `
-    <div class="panel">
-      <label><strong>${index + 1}. ${escapeHTML(area)}</strong></label>
-
-      <div style="display:flex; gap:8px; margin:8px 0;">
-        <button type="button" onclick="editPerformanceArea(${index})">
-          Edit
-        </button>
-
-        <button type="button" onclick="deletePerformanceArea(${index})">
-          Delete
-        </button>
-      </div>
-
-      <select class="performance-rating"
-        data-area="${escapeHTML(area)}"
-        onchange="updatePerformanceScore()">
-        <option value="">Select Rating</option>
-        ${ratingOptions.map(option => `
-          <option value="${option.value}">${option.label}</option>
-        `).join("")}
-      </select>
-    </div>
-  `).join("");
-
-  updatePerformanceScore();
-}
 
 function addPerformanceArea() {
   const input = $("#newPerformanceArea");
