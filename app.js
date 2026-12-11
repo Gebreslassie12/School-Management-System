@@ -1331,7 +1331,7 @@ async function loadPerformanceRecords() {
         <p>Total Score: ${escapeHTML(record.totalScore)} / ${escapeHTML(record.maximumScore)}</p>
         <p>Average: ${escapeHTML(record.average)}</p>
         <p>Percentage: ${escapeHTML(record.percentage)}%</p>
-        <<p><strong>Overall Rating: ${escapeHTML(getRatingLabel(record.overallRating))}</strong></p>
+        <p><strong>Overall Rating: ${escapeHTML(getRatingLabel(record.overallRating))}</strong></p>
 
         <h4>Teacher's Strengths</h4>
         <p>${escapeHTML(record.strengths || "")}</p>
