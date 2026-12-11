@@ -1256,38 +1256,74 @@ evaluatorPosition: $("#evaluatorPosition").value.trim()
   };
 }
 
+
 function renderPerformanceAreas() {
   const container = $("#performanceAreas");
   if (!container) return;
 
-  container.innerHTML = performanceAreas.map((area, index) => `
-    <div class="panel">
-      <label><strong>${index + 1}. ${escapeHTML(area)}</strong></label>
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
 
-      <div style="display:flex; gap:8px; margin:8px 0;">
-        <button type="button" onclick="editPerformanceArea(${index})">
-          Edit
-        </button>
+  const areaTranslations = {
+    "Classroom Performance": "ኣፈጻጽማ ኣብ ክፍሊ",
+    "Assessment": "ገምጋም ተምሃሮ",
+    "Syllabus Coverage": "ምሽፋን ስርዓተ ትምህርቲ",
+    "Student Progress": "ዕቤት ተምሃሮ",
+    "Lesson Preparation": "ምድላው ትምህርቲ",
+    "discipline": "ስነ-ስርዓት",
+    "Discipline": "ስነ-ስርዓት",
+    "Punctuality": "ኣብ ግዜኡ ምምጻእ"
+  };
 
-        <button type="button" onclick="deletePerformanceArea(${index})">
-          Delete
-        </button>
+  const labels = isTigrinya
+    ? {
+        edit: "ኣርትዕ",
+        delete: "ሰርዝ",
+        select: "ደረጃ ምረጽ"
+      }
+    : {
+        edit: "Edit",
+        delete: "Delete",
+        select: "Select Rating"
+      };
+
+  container.innerHTML = performanceAreas.map((area, index) => {
+    const displayArea = isTigrinya
+      ? (areaTranslations[area] || area)
+      : area;
+
+    return `
+      <div class="panel">
+        <label>
+          <strong>${index + 1}. ${escapeHTML(displayArea)}</strong>
+        </label>
+
+        <div style="display:flex; gap:8px; margin:8px 0;">
+          <button type="button"
+            onclick="editPerformanceArea(${index})">
+            ${labels.edit}
+          </button>
+
+          <button type="button"
+            onclick="deletePerformanceArea(${index})">
+            ${labels.delete}
+          </button>
+        </div>
+
+        <select class="performance-rating"
+          data-area="${escapeHTML(area)}"
+          onchange="updatePerformanceScore()">
+          <option value="">${labels.select}</option>
+          ${ratingOptions.map(option => `
+            <option value="${option.value}">${option.label}</option>
+          `).join("")}
+        </select>
       </div>
-
-      <select class="performance-rating"
-        data-area="${escapeHTML(area)}"
-        onchange="updatePerformanceScore()">
-        <option value="">Select Rating</option>
-        ${ratingOptions.map(option => `
-          <option value="${option.value}">${option.label}</option>
-        `).join("")}
-      </select>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 
   updatePerformanceScore();
 }
-
 
 function getRatingLabel(value) {
   const isTigrinya =
