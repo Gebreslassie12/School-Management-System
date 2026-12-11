@@ -4122,7 +4122,6 @@ function printReport() {
   printWindow.focus();
 }
 
-
 /* APP INITIALIZATION AND GLOBAL HANDLERS */
 
 Object.assign(window, {
