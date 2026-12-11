@@ -3975,6 +3975,8 @@ Object.assign(window, {
 
   renderPerformanceAreas,
   addPerformanceArea,
+  editPerformanceArea,
+  deletePerformanceArea,
   updatePerformanceScore,
   savePerformance,
   editPerformance,
@@ -4041,4 +4043,3 @@ onAuthStateChanged(auth, user => {
     `;
   }
 });
-
