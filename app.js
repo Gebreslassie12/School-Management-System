@@ -1288,6 +1288,7 @@ function renderPerformanceAreas() {
   updatePerformanceScore();
 }
 
+
 function getRatingLabel(value) {
   const isTigrinya =
     localStorage.getItem("schoolLanguage") === "ti";
@@ -1296,14 +1297,22 @@ function getRatingLabel(value) {
     4: "Excellent",
     3: "Very Good",
     2: "Satisfactory",
-    1: "Low"
+    1: "Low",
+    "ኣዝዩ ልዑል": "Excellent",
+    "ልዑል": "Very Good",
+    "ኣዕጋቢ": "Satisfactory",
+    "ትሑት": "Low"
   };
 
   const tigrinyaRatings = {
     4: "ኣዝዩ ልዑል",
     3: "ልዑል",
     2: "ኣዕጋቢ",
-    1: "ትሑት"
+    1: "ትሑት",
+    "Excellent": "ኣዝዩ ልዑል",
+    "Very Good": "ልዑል",
+    "Satisfactory": "ኣዕጋቢ",
+    "Low": "ትሑት"
   };
 
   const ratings = isTigrinya
