@@ -1399,6 +1399,7 @@ function getRatingLabel(value) {
 
 
 
+
 async function loadPerformanceRecords() {
   const element = $("#performanceList");
   if (!element) return;
@@ -1456,6 +1457,25 @@ async function loadPerformanceRecords() {
         delete: "Delete"
       };
 
+  const areaTranslations = {
+    "Classroom Performance": "ኣፈጻጽማ ኣብ ክፍሊ",
+    "Assessment": "ገምጋም ተምሃሮ",
+    "Syllabus Coverage": "ምሽፋን ስርዓተ ትምህርቲ",
+    "Student Progress": "ዕቤት ተምሃሮ",
+    "Lesson Preparation": "ምድላው ትምህርቲ",
+    "discipline": "ስነ-ስርዓት",
+    "Discipline": "ስነ-ስርዓት",
+    "Punctuality": "ኣብ ግዜኡ ምምጻእ"
+  };
+
+  const displayAreaName = name => {
+    const safeName = name || "";
+
+    return isTigrinya
+      ? (areaTranslations[safeName] || safeName)
+      : safeName;
+  };
+
   element.textContent = t.loading;
 
   try {
@@ -1501,8 +1521,12 @@ async function loadPerformanceRecords() {
             ${(record.areas || []).map((area, index) => `
               <tr>
                 <td>${index + 1}</td>
-                <td>${escapeHTML(area.name)}</td>
-                <td>${escapeHTML(getRatingLabel(area.rating))}</td>
+                <td>${escapeHTML(displayAreaName(area.name))}</td>
+                <td>${escapeHTML(
+                  isTigrinya
+                    ? getRatingLabel(area.rating)
+                    : getRatingLabel(area.rating)
+                )}</td>
                 <td>${escapeHTML(area.score)}</td>
               </tr>
             `).join("")}
@@ -1556,6 +1580,7 @@ async function loadPerformanceRecords() {
     element.textContent = t.unable;
   }
 }
+
 
 async function savePerformance() {
   if (performanceSaving) return;
