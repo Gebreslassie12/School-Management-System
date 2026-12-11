@@ -1,15 +1,12 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { auth } from "./firebase.js";
-
 import {
   addRecord,
   getRecords,
   updateRecord,
   deleteRecord
 } from "./db.js";
-
 const $ = selector => document.querySelector(selector);
-
 let currentUser = null;
 let attendanceSaving = false;
 let performanceSaving = false;
@@ -19,7 +16,6 @@ let editingPerformanceId = null;
 let editingResultId = null;
 let editingMarkListId = null;
 let markListSaving = false;
-
 let performanceAreas = [
   "Student Progress",
   "Syllabus Coverage",
@@ -28,16 +24,13 @@ let performanceAreas = [
   "Classroom Performance",
   "Assessment"
 ];
-
 let performanceAreaIds = [];
-
 const ratingOptions = [
   { value: 4, label: "ኣዝዩ ልዑል" },
   { value: 3, label: "ልዑል" },
   { value: 2, label: "ኣዕጋቢ" },
   { value: 1, label: "ትሑት" }
 ];
-
 const pages = {
   dashboard: `
     <h2>Dashboard</h2>
@@ -59,89 +52,65 @@ const pages = {
       <h3>Welcome</h3>
       <p>Welcome to School Management System.</p>
     </div>
-  `,
-
-  
+  `,  
 students: `
   <h2>Student Management</h2>
   <div class="panel">
     <h3>Register Student</h3>
-
     <label>Student Full Name</label>
     <input id="studentName" placeholder="Student full name">
-
     <label>Student ID</label>
     <input id="studentId" placeholder="Student ID">
-
     <label>Class</label>
     <select id="studentClass">
       <option value="">Loading classes...</option>
     </select>
-
     <label>Age</label>
     <input id="studentAge" type="number" min="1" max="100" placeholder="Age">
-
     <label>Sex</label>
     <select id="studentSex">
       <option value="">Select sex</option>
       <option value="Male">Male</option>
       <option value="Female">Female</option>
     </select>
-
     <input type="hidden" id="editingStudentId">
-
     <button id="addStudentButton" onclick="addStudent()">
       Add Student
     </button>
-
     <button id="updateStudentButton" onclick="updateStudent()" style="display:none;">
       Update Student
     </button>
-
     <button id="cancelStudentButton" onclick="cancelStudentEdit()" style="display:none;">
       Cancel
     </button>
-
     <p id="studentMessage"></p>
     <div id="studentList"></div>
   </div>
 `,
-
-
-  
 teachers: `
   <h2>Teacher Management</h2>
   <div class="panel">
     <h3>Register Teacher</h3>
-
     <label>Teacher Full Name</label>
     <input id="teacherName" placeholder="Teacher full name">
-
     <label>Teacher ID</label>
     <input id="teacherId" placeholder="Teacher ID">
-
     <input type="hidden" id="editingTeacherId">
-
     <button id="addTeacherButton" onclick="addTeacher()">
       Add Teacher
     </button>
-
     <button id="updateTeacherButton"
       onclick="updateTeacher()" style="display:none;">
       Update Teacher
     </button>
-
     <button id="cancelTeacherButton"
       onclick="cancelTeacherEdit()" style="display:none;">
       Cancel
     </button>
-
     <p id="teacherMessage"></p>
     <div id="teacherList"></div>
   </div>
 `,
-
-
   classes: `
     <h2>Classes & Subjects</h2>
     <div class="panel">
@@ -152,27 +121,21 @@ teachers: `
       <div id="classList"></div>
     </div>
   `,
-
   performance: `
     <h2>Teacher Performance Evaluation</h2>
-
     <div class="panel">
       <h3>Teacher Information</h3>
       <label>Select Teacher</label>
       <select id="performanceTeacher">
         <option value="">Loading teachers...</option>
       </select>
-
       <label>Department / Subject</label>
       <input id="performanceDepartment" placeholder="Department or subject">
-
       <label>Evaluation Date</label>
       <input type="date" id="performanceDate">
-
       <label>Academic Year</label>
       <input id="performanceYear" placeholder="e.g. 2019 E.C.">
     </div>
-
     <div class="panel">
       <h3>Performance Evaluation Criteria</h3>
       <p>Select one rating for every performance area.</p>
@@ -183,7 +146,6 @@ teachers: `
       <button onclick="addPerformanceArea()">Add Performance Area</button>
       <p id="areaMessage"></p>
     </div>
-
     <div class="panel">
       <h3>Overall Performance Result</h3>
       <p>Total Score: <strong id="performanceTotal">0</strong></p>
@@ -192,7 +154,6 @@ teachers: `
       <p>Percentage: <strong id="performancePercentage">0%</strong></p>
       <p>Overall Rating: <strong id="performanceOverall">Not evaluated</strong></p>
     </div>
-
     <div class="panel">
       <h3>Teacher's Strengths</h3>
       <textarea id="teacherStrengths" placeholder="Describe the teacher's strengths"></textarea>
@@ -201,7 +162,6 @@ teachers: `
       <h3>Recommendations</h3>
       <textarea id="teacherRecommendations" placeholder="Write recommendations"></textarea>
     </div>
-
     <div class="panel">
       <h3>Department Head's Comment</h3>
       <textarea id="departmentComment" placeholder="Department head comment"></textarea>
@@ -210,7 +170,6 @@ teachers: `
       <label>Date</label>
       <input type="date" id="departmentHeadDate">
     </div>
-
     <div class="panel">
       <h3>Deputy Principal's Comment</h3>
       <textarea id="deputyComment" placeholder="Deputy principal comment"></textarea>
@@ -219,7 +178,6 @@ teachers: `
       <label>Date</label>
       <input type="date" id="deputyDate">
     </div>
-
     <div class="panel">
       <h3>Principal's Comment</h3>
       <textarea id="principalComment" placeholder="Principal comment"></textarea>
@@ -228,7 +186,6 @@ teachers: `
       <label>Date</label>
       <input type="date" id="principalDate">
     </div>
-
     <div class="panel">
       <h3>Teacher's Acknowledgement</h3>
       <textarea id="teacherComment" placeholder="Teacher's comment or response"></textarea>
@@ -236,25 +193,21 @@ teachers: `
       <label>Date</label>
       <input type="date" id="teacherSignatureDate">
     </div>
-
     <div class="panel">
       <h3>Evaluator Information</h3>
       <input id="evaluatorName" placeholder="Evaluator full name">
       <input id="evaluatorPosition" placeholder="Evaluator position">
     </div>
-
     <div class="panel">
       <button id="savePerformanceButton" onclick="savePerformance()">Save Evaluation</button>
       <button id="cancelPerformanceEdit" onclick="cancelPerformanceEdit()" style="display:none;">Cancel Update</button>
       <p id="performanceMessage"></p>
     </div>
-
     <div class="panel">
       <h3>Saved Teacher Evaluations</h3>
       <div id="performanceList">Loading...</div>
     </div>
   `,
-
   attendance: `
     <h2>Attendance</h2>
     <div class="panel">
