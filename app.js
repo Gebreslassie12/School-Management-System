@@ -1167,6 +1167,7 @@ function getPerformanceResult(percentage) {
   return "ትሑት";
 }
 
+
 function calculatePerformance() {
   const selects = document.querySelectorAll(".performance-rating");
 
@@ -1184,15 +1185,30 @@ function calculatePerformance() {
   const average = completed ? total / completed : 0;
   const percentage = maximum ? (total / maximum) * 100 : 0;
 
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
+  let overall = "";
+
+  if (completed === selects.length && selects.length > 0) {
+    overall = getPerformanceResult(percentage);
+
+    if (isTigrinya) {
+      overall = getRatingLabel(overall);
+    }
+  } else {
+    overall = isTigrinya
+      ? "ዘይተዛዘመ ገምጋም"
+      : "Incomplete evaluation";
+  }
+
   return {
     total,
     maximum,
     completed,
     average,
     percentage,
-    overall: completed === selects.length && selects.length
-      ? getPerformanceResult(percentage)
-      : "Incomplete evaluation"
+    overall
   };
 }
 
