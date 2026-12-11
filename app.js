@@ -1472,26 +1472,52 @@ async function editPerformance(id) {
     $("#performanceDate").value = record.date || "";
     $("#performanceYear").value = record.academicYear || "";
 
-    performanceAreas = (record.areas || []).map(area =>
-      typeof area === "string" ? area : area.name
+    // Load the school's latest criteria, then merge them with the saved
+    // evaluation snapshot. Existing scores stay attached to their original
+    // areas; newly added areas appear with no rating selected yet.
+    const currentAreaRecords = await getRecords("performanceAreas");
+    const currentAreas = currentAreaRecords.filter(item =>
+      item.recordType !== "settings" &&
+      typeof item.name === "string" && item.name.trim()
     );
-    // Historical evaluation criteria are a snapshot. Do not change the
-    // school's current criteria while editing an older evaluation.
-    performanceAreaIds = performanceAreas.map(() => null);
+
+    const savedAreas = (record.areas || []).map(area =>
+      typeof area === "string"
+        ? { name: area, score: "", rating: "" }
+        : { ...area, name: area.name }
+    );
+
+    const savedNames = new Set(savedAreas.map(area =>
+      String(area.name || "").trim().toLowerCase()
+    ));
+
+    const mergedAreas = [...savedAreas];
+    currentAreas.forEach(area => {
+      const normalizedName = area.name.trim().toLowerCase();
+      if (!savedNames.has(normalizedName)) {
+        mergedAreas.push({ name: area.name, score: "", rating: "" });
+        savedNames.add(normalizedName);
+      }
+    });
+
+    performanceAreas = mergedAreas.map(area => area.name);
+    performanceAreaIds = mergedAreas.map(area => {
+      const current = currentAreas.find(item =>
+        item.name.trim().toLowerCase() === String(area.name).trim().toLowerCase()
+      );
+      return current ? current.id : null;
+    });
 
     renderPerformanceAreas();
 
-document.querySelectorAll(".performance-rating").forEach((select, index) => {
-  const savedArea = (record.areas || [])[index];
+    document.querySelectorAll(".performance-rating").forEach((select, index) => {
+      const savedArea = mergedAreas[index];
+      if (savedArea && savedArea.score !== undefined && savedArea.score !== null && savedArea.score !== "") {
+        select.value = String(savedArea.score);
+      }
+    });
 
-  if (savedArea !== undefined) {
-    select.value = String(
-      typeof savedArea === "object" ? savedArea.score : ""
-    );
-  }
-});
-
-updatePerformanceScore();
+    updatePerformanceScore();
 
     const fields = {
       teacherStrengths: record.strengths,
