@@ -1288,7 +1288,6 @@ function renderPerformanceAreas() {
   updatePerformanceScore();
 }
 
-
 function getRatingLabel(value) {
   const isTigrinya =
     localStorage.getItem("schoolLanguage") === "ti";
