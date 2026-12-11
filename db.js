@@ -21,7 +21,8 @@ const allowedCollections = [
   "exams",
   "results",
   "performance",
-  "markLists"
+  "markLists",
+  "performanceAreas"
 ];
 
 // Get the current school's collection
