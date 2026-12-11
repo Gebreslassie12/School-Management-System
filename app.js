@@ -1352,7 +1352,9 @@ function renderPerformanceAreas() {
           onchange="updatePerformanceScore()">
           <option value="">${labels.select}</option>
           ${ratingOptions.map(option => `
-            <option value="${option.value}">${option.label}</option>
+            <option value="${option.value}">
+  ${isTigrinya ? option.labelTi : option.label}
+</option>
           `).join("")}
         </select>
       </div>
