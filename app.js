@@ -1323,69 +1323,164 @@ function getRatingLabel(value) {
 }
 
 
+
 async function loadPerformanceRecords() {
   const element = $("#performanceList");
   if (!element) return;
 
-  element.textContent = "Loading evaluations...";
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
+  const t = isTigrinya
+    ? {
+        loading: "ገምጋማት ይጽዓን ኣሎ...",
+        noRecords: "ዝተመዝገበ ገምጋም የለን።",
+        unable: "ገምጋማት ምጽዓን ኣይተኻእለን።",
+        teacherId: "መለለዪ መምህር",
+        date: "ዕለት",
+        department: "ክፍሊ",
+        areas: "መዳያት ኣፈጻጽማን ውጽኢቶምን",
+        number: "ቁ.",
+        area: "መዳይ ኣፈጻጽማ",
+        rating: "ደረጃ",
+        score: "ነጥቢ",
+        result: "ጠቕላላ ውጽኢት ኣፈጻጽማ",
+        total: "ጠቕላላ ነጥቢ",
+        average: "ማእከላይ ውጽኢት",
+        percentage: "ሚእታዊ መጠን",
+        overall: "ጠቕላላ ደረጃ",
+        strengths: "ጥንካረታት መምህር",
+        improvements: "ክመሓየሹ ዘለዎም መዳያት",
+        recommendations: "ለበዋታት",
+        edit: "ኣርትዕ / ኣሐድስ",
+        print: "ገምጋም ኣሕትም",
+        delete: "ሰርዝ"
+      }
+    : {
+        loading: "Loading evaluations...",
+        noRecords: "No evaluations found.",
+        unable: "Unable to load evaluations.",
+        teacherId: "Teacher ID",
+        date: "Date",
+        department: "Department",
+        areas: "Performance Areas and Results",
+        number: "No.",
+        area: "Performance Area",
+        rating: "Rating",
+        score: "Score",
+        result: "Overall Performance Result",
+        total: "Total Score",
+        average: "Average",
+        percentage: "Percentage",
+        overall: "Overall Rating",
+        strengths: "Teacher's Strengths",
+        improvements: "Areas for Improvement",
+        recommendations: "Recommendations",
+        edit: "Edit / Update",
+        print: "Print Evaluation",
+        delete: "Delete"
+      };
+
+  element.textContent = t.loading;
 
   try {
     const records = await getRecords("performance");
 
     if (!records.length) {
-      element.innerHTML = "<p>No evaluations found.</p>";
+      element.innerHTML = `<p>${t.noRecords}</p>`;
       return;
     }
 
-    records.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    records.sort((a, b) =>
+      String(b.date || "").localeCompare(String(a.date || ""))
+    );
 
     element.innerHTML = records.map(record => `
       <div class="panel">
         <h3>${escapeHTML(record.teacherName || "")}</h3>
-        <p><strong>Teacher ID:</strong> ${escapeHTML(record.teacherCode || "")}</p>
-        <p><strong>Date:</strong> ${escapeHTML(record.date || "")}</p>
-        <p><strong>Department:</strong> ${escapeHTML(record.department || "")}</p>
 
-        <h4>Performance Areas and Results</h4>
+        <p><strong>${t.teacherId}:</strong>
+          ${escapeHTML(record.teacherCode || "")}
+        </p>
+
+        <p><strong>${t.date}:</strong>
+          ${escapeHTML(record.date || "")}
+        </p>
+
+        <p><strong>${t.department}:</strong>
+          ${escapeHTML(record.department || "")}
+        </p>
+
+        <h4>${t.areas}</h4>
+
         <table>
-          <thead><tr><th>No.</th><th>Performance Area</th><th>Rating</th><th>Score</th></tr></thead>
+          <thead>
+            <tr>
+              <th>${t.number}</th>
+              <th>${t.area}</th>
+              <th>${t.rating}</th>
+              <th>${t.score}</th>
+            </tr>
+          </thead>
           <tbody>
             ${(record.areas || []).map((area, index) => `
               <tr>
                 <td>${index + 1}</td>
                 <td>${escapeHTML(area.name)}</td>
-                <td>${escapeHTML(area.rating)}</td>
+                <td>${escapeHTML(getRatingLabel(area.rating))}</td>
                 <td>${escapeHTML(area.score)}</td>
               </tr>
             `).join("")}
           </tbody>
         </table>
 
-        <h4>Overall Performance Result</h4>
-        <p>Total Score: ${escapeHTML(record.totalScore)} / ${escapeHTML(record.maximumScore)}</p>
-        <p>Average: ${escapeHTML(record.average)}</p>
-        <p>Percentage: ${escapeHTML(record.percentage)}%</p>
-        <p><strong>Overall Rating: ${escapeHTML(getRatingLabel(record.overallRating))}</strong></p>
+        <h4>${t.result}</h4>
 
-        <h4>Teacher's Strengths</h4>
+        <p><strong>${t.total}:</strong>
+          ${escapeHTML(record.totalScore)} /
+          ${escapeHTML(record.maximumScore)}
+        </p>
+
+        <p><strong>${t.average}:</strong>
+          ${escapeHTML(record.average)}
+        </p>
+
+        <p><strong>${t.percentage}:</strong>
+          ${escapeHTML(record.percentage)}%
+        </p>
+
+        <p><strong>${t.overall}:</strong>
+          ${escapeHTML(getRatingLabel(record.overallRating))}
+        </p>
+
+        <h4>${t.strengths}</h4>
         <p>${escapeHTML(record.strengths || "")}</p>
-        <h4>Areas for Improvement</h4>
+
+        <h4>${t.improvements}</h4>
         <p>${escapeHTML(record.improvements || "")}</p>
-        <h4>Recommendations</h4>
+
+        <h4>${t.recommendations}</h4>
         <p>${escapeHTML(record.recommendations || "")}</p>
 
-        <button onclick="editPerformance('${escapeHTML(record.id)}')">Edit / Update</button>
-        <button onclick="printPerformance('${escapeHTML(record.id)}')">Print Evaluation</button>
-        <button onclick="removeRecord('${escapeHTML(record.id)}','performance')">Delete</button>
+        <button onclick="editPerformance('${escapeHTML(record.id)}')">
+          ${t.edit}
+        </button>
+
+        <button onclick="printPerformance('${escapeHTML(record.id)}')">
+          ${t.print}
+        </button>
+
+        <button onclick="removeRecord('${escapeHTML(record.id)}','performance')">
+          ${t.delete}
+        </button>
       </div>
     `).join("");
 
   } catch (error) {
     console.error(error);
-    element.textContent = "Unable to load evaluations.";
+    element.textContent = t.unable;
   }
 }
-
 
 async function savePerformance() {
   if (performanceSaving) return;
