@@ -1561,26 +1561,6 @@ async function printPerformance(id) {
     }
 
     
-const isTigrinya = localStorage.getItem("language") === "ti";
-
-const getRatingLabel = (score) => {
-  const englishRatings = {
-    4: "Excellent",
-    3: "Very Good",
-    2: "Satisfactory",
-    1: "Low"
-  };
-
-  const tigrinyaRatings = {
-    4: "ኣዝዩ ልዑል",
-    3: "ልዑል",
-    2: "ኣዕጋቢ",
-    1: "ትሑት"
-  };
-
-  return (isTigrinya ? tigrinyaRatings : englishRatings)[Number(score)] || "";
-};
-
 const isTigrinya =
   localStorage.getItem("schoolLanguage") === "ti";
 
@@ -1613,27 +1593,25 @@ const getRatingLabel = (value) => {
 
   return ratings[value] || value || "";
 };
-    
+
 const areaRows = (record.areas || []).map((area, index) => `
   <tr>
     <td>${index + 1}</td>
     <td>${escapeHTML(area.name)}</td>
-    <td>${escapeHTML(getRatingLabel(area.score))}</td>
+    <td>${escapeHTML(getRatingLabel(area.score || area.rating))}</td>
     <td>${escapeHTML(area.score)}</td>
   </tr>
 `).join("");
 
-
-    const commentSection = (title, comment, name, signature, date) => `
-      <div class="approval">
-        <h3>${title}</h3>
-        <p><strong>Comment:</strong> ${escapeHTML(comment || "")}</p>
-        <p><strong>Name:</strong> ${escapeHTML(name || "")}</p>
-        <p><strong>Signature:</strong> ${escapeHTML(signature || "")}</p>
-        <p><strong>Date:</strong> ${escapeHTML(date || "")}</p>
-      </div>
-    `;
-
+const commentSection = (title, comment, name, signature, date) => `
+  <div class="approval">
+    <h3>${title}</h3>
+    <p><strong>Comment:</strong> ${escapeHTML(comment || "")}</p>
+    <p><strong>Name:</strong> ${escapeHTML(name || "")}</p>
+    <p><strong>Signature:</strong> ${escapeHTML(signature || "")}</p>
+    <p><strong>Date:</strong> ${escapeHTML(date || "")}</p>
+  </div>
+`;
     const report = `
       <!DOCTYPE html>
       <html>
