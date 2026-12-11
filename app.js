@@ -1542,14 +1542,36 @@ async function printPerformance(id) {
       return;
     }
 
-    const areaRows = (record.areas || []).map((area, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${escapeHTML(area.name)}</td>
-        <td>${escapeHTML(area.rating)}</td>
-        <td>${escapeHTML(area.score)}</td>
-      </tr>
-    `).join("");
+    
+const isTigrinya = localStorage.getItem("language") === "ti";
+
+const getRatingLabel = (score) => {
+  const englishRatings = {
+    4: "Excellent",
+    3: "Very Good",
+    2: "Satisfactory",
+    1: "Low"
+  };
+
+  const tigrinyaRatings = {
+    4: "ኣዝዩ ልዑል",
+    3: "ልዑል",
+    2: "ኣዕጋቢ",
+    1: "ትሑት"
+  };
+
+  return (isTigrinya ? tigrinyaRatings : englishRatings)[Number(score)] || "";
+};
+
+const areaRows = (record.areas || []).map((area, index) => `
+  <tr>
+    <td>${index + 1}</td>
+    <td>${escapeHTML(area.name)}</td>
+    <td>${escapeHTML(getRatingLabel(area.score))}</td>
+    <td>${escapeHTML(area.score)}</td>
+  </tr>
+`).join("");
+
 
     const commentSection = (title, comment, name, signature, date) => `
       <div class="approval">
@@ -1615,7 +1637,11 @@ async function printPerformance(id) {
           <p>Total Score: ${escapeHTML(record.totalScore)} / ${escapeHTML(record.maximumScore)}</p>
           <p>Average: ${escapeHTML(record.average)}</p>
           <p>Percentage: ${escapeHTML(record.percentage)}%</p>
-          <p><strong>Overall Rating: ${escapeHTML(record.overallRating)}</strong></p>
+         <p><strong>Overall Rating: ${escapeHTML(getRatingLabel(
+  record.average >= 3.5 ? 4 :
+  record.average >= 2.5 ? 3 :
+  record.average >= 1.5 ? 2 : 1
+))}</strong></p>
         </div>
 
         <h3>TEACHER'S STRENGTHS</h3>
