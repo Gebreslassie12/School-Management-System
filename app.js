@@ -1160,11 +1160,24 @@ async function deletePerformanceArea(index) {
   }
 }
 
+
 function getPerformanceResult(percentage) {
-  if (percentage >= 90) return "ኣዝዩ ልዑል";
-  if (percentage >= 75) return "ልዑል";
-  if (percentage >= 50) return "ኣዕጋቢ";
-  return "ትሑት";
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
+  if (percentage >= 90) {
+    return isTigrinya ? "ኣዝዩ ልዑል" : "Excellent";
+  }
+
+  if (percentage >= 75) {
+    return isTigrinya ? "ልዑል" : "Very Good";
+  }
+
+  if (percentage >= 50) {
+    return isTigrinya ? "ኣዕጋቢ" : "Satisfactory";
+  }
+
+  return isTigrinya ? "ትሑት" : "Low";
 }
 
 
