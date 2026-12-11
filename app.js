@@ -1196,16 +1196,24 @@ function calculatePerformance() {
   };
 }
 
+
 function updatePerformanceScore() {
   if (!$("#performanceTotal")) return;
 
   const result = calculatePerformance();
 
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
   $("#performanceTotal").textContent = result.total;
   $("#performanceMaximum").textContent = result.maximum;
   $("#performanceAverage").textContent = result.average.toFixed(2);
-  $("#performancePercentage").textContent = result.percentage.toFixed(1) + "%";
-  $("#performanceOverall").textContent = result.overall;
+  $("#performancePercentage").textContent =
+    result.percentage.toFixed(1) + "%";
+
+  $("#performanceOverall").textContent = isTigrinya
+    ? getRatingLabel(result.overall)
+    : result.overall;
 }
 
 function getPerformanceFormData() {
