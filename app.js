@@ -1289,6 +1289,32 @@ function renderPerformanceAreas() {
 }
 
 
+function getRatingLabel(value) {
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
+  const englishRatings = {
+    4: "Excellent",
+    3: "Very Good",
+    2: "Satisfactory",
+    1: "Low"
+  };
+
+  const tigrinyaRatings = {
+    4: "ኣዝዩ ልዑል",
+    3: "ልዑል",
+    2: "ኣዕጋቢ",
+    1: "ትሑት"
+  };
+
+  const ratings = isTigrinya
+    ? tigrinyaRatings
+    : englishRatings;
+
+  return ratings[value] || value || "";
+}
+
+
 async function loadPerformanceRecords() {
   const element = $("#performanceList");
   if (!element) return;
