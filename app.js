@@ -1331,7 +1331,7 @@ async function loadPerformanceRecords() {
         <p>Total Score: ${escapeHTML(record.totalScore)} / ${escapeHTML(record.maximumScore)}</p>
         <p>Average: ${escapeHTML(record.average)}</p>
         <p>Percentage: ${escapeHTML(record.percentage)}%</p>
-        <p><strong>Overall Rating: ${escapeHTML(record.overallRating)}</strong></p>
+        <<p><strong>Overall Rating: ${escapeHTML(getRatingLabel(record.overallRating))}</strong></p>
 
         <h4>Teacher's Strengths</h4>
         <p>${escapeHTML(record.strengths || "")}</p>
@@ -3533,7 +3533,7 @@ async function generatePerformanceReport(output, fromDate, toDate) {
           ${escapeHTML(record.maximumScore ?? "")}
         </td>
         <td>${Number(record.percentage || 0).toFixed(1)}%</td>
-        <td>${escapeHTML(record.overallRating || "")}</td>
+      <td>${escapeHTML(getRatingLabel(record.overallRating || ""))}</td>
       </tr>
     `).join("");
 
