@@ -1581,6 +1581,39 @@ const getRatingLabel = (score) => {
   return (isTigrinya ? tigrinyaRatings : englishRatings)[Number(score)] || "";
 };
 
+const isTigrinya =
+  localStorage.getItem("schoolLanguage") === "ti";
+
+const getRatingLabel = (value) => {
+  const englishRatings = {
+    4: "Excellent",
+    3: "Very Good",
+    2: "Satisfactory",
+    1: "Low",
+    "ኣዝዩ ልዑል": "Excellent",
+    "ልዑል": "Very Good",
+    "ኣዕጋቢ": "Satisfactory",
+    "ትሑት": "Low"
+  };
+
+  const tigrinyaRatings = {
+    4: "ኣዝዩ ልዑል",
+    3: "ልዑል",
+    2: "ኣዕጋቢ",
+    1: "ትሑት",
+    "Excellent": "ኣዝዩ ልዑል",
+    "Very Good": "ልዑል",
+    "Satisfactory": "ኣዕጋቢ",
+    "Low": "ትሑት"
+  };
+
+  const ratings = isTigrinya
+    ? tigrinyaRatings
+    : englishRatings;
+
+  return ratings[value] || value || "";
+};
+    
 const areaRows = (record.areas || []).map((area, index) => `
   <tr>
     <td>${index + 1}</td>
