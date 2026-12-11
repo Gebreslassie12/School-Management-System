@@ -1,4 +1,3 @@
-
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { auth } from "./firebase.js";
 
@@ -29,6 +28,8 @@ let performanceAreas = [
   "Classroom Performance",
   "Assessment"
 ];
+
+let performanceAreaIds = [];
 
 const ratingOptions = [
   { value: 4, label: "ኣዝዩ ልዑል" },
@@ -520,7 +521,7 @@ function showPage(page, button) {
 
   if (page === "performance") {
     $("#performanceDate").value = getLocalDate();
-    renderPerformanceAreas();
+    loadPerformanceAreas();
     loadPerformanceTeachers();
     loadPerformanceRecords();
     updatePerformanceScore();
@@ -993,9 +994,84 @@ async function loadPerformanceTeachers() {
 
 
 
-function addPerformanceArea() {
+async function loadPerformanceAreas() {
+  const container = $("#performanceAreas");
+  if (!container) return;
+
+  container.textContent = "Loading performance areas...";
+
+  const defaultAreas = [
+    "Student Progress",
+    "Syllabus Coverage",
+    "Lesson Preparation",
+    "Punctuality",
+    "Classroom Performance",
+    "Assessment"
+  ];
+
+  try {
+    let records = await getRecords("performanceAreas");
+
+    const initialized = records.some(
+      item => item.recordType === "settings" &&
+              item.key === "initialized"
+    );
+
+    let areaRecords = records.filter(
+      item => item.recordType !== "settings" &&
+              typeof item.name === "string" &&
+              item.name.trim()
+    );
+
+    // Create the default criteria only on the first initialization.
+    // The settings record prevents defaults returning after the user
+    // intentionally deletes every criterion.
+    if (!initialized) {
+      if (areaRecords.length === 0) {
+        for (const name of defaultAreas) {
+          await addRecord("performanceAreas", {
+            name,
+            recordType: "area"
+          });
+        }
+      }
+
+      await addRecord("performanceAreas", {
+        recordType: "settings",
+        key: "initialized"
+      });
+
+      records = await getRecords("performanceAreas");
+      areaRecords = records.filter(
+        item => item.recordType !== "settings" &&
+                typeof item.name === "string" &&
+                item.name.trim()
+      );
+    }
+
+    performanceAreas = areaRecords.map(item => item.name);
+    performanceAreaIds = areaRecords.map(item => item.id);
+
+    renderPerformanceAreas();
+  } catch (error) {
+    console.error("Unable to load performance areas:", error);
+    container.textContent =
+      "Unable to load performance areas: " + error.message;
+  }
+}
+
+
+async function addPerformanceArea() {
   const input = $("#newPerformanceArea");
   const message = $("#areaMessage");
+  if (!input || !message) return;
+
+  if (editingPerformanceId) {
+    message.textContent =
+      "Finish editing the evaluation before changing performance areas.";
+    return;
+  }
+
   const area = input.value.trim();
 
   if (!area) {
@@ -1003,21 +1079,47 @@ function addPerformanceArea() {
     return;
   }
 
-  if (performanceAreas.some(item => item.toLowerCase() === area.toLowerCase())) {
+  if (performanceAreas.some(
+    item => item.toLowerCase() === area.toLowerCase()
+  )) {
     message.textContent = "This performance area already exists.";
     return;
   }
 
-  performanceAreas.push(area);
-  input.value = "";
-  message.textContent = "Performance area added successfully!";
-  renderPerformanceAreas();
+  try {
+    const newRecord = await addRecord("performanceAreas", {
+      name: area,
+      recordType: "area"
+    });
+
+    performanceAreas.push(area);
+    performanceAreaIds.push(newRecord.id);
+
+    input.value = "";
+    message.textContent = "Performance area added successfully!";
+    renderPerformanceAreas();
+  } catch (error) {
+    console.error(error);
+    message.textContent = "Unable to add performance area: " + error.message;
+  }
 }
 
-function editPerformanceArea(index) {
-  const oldArea = performanceAreas[index];
-  const newArea = prompt("Edit Performance Area:", oldArea);
 
+async function editPerformanceArea(index) {
+  if (editingPerformanceId) {
+    alert("Finish editing the evaluation first.");
+    return;
+  }
+
+  const oldArea = performanceAreas[index];
+  const areaId = performanceAreaIds[index];
+
+  if (!oldArea || !areaId) {
+    alert("Performance area not found. Please reload the page.");
+    return;
+  }
+
+  const newArea = prompt("Edit Performance Area:", oldArea);
   if (newArea === null) return;
 
   const updatedArea = newArea.trim();
@@ -1034,21 +1136,57 @@ function editPerformanceArea(index) {
     return;
   }
 
-  performanceAreas[index] = updatedArea;
+  try {
+    await updateRecord("performanceAreas", areaId, {
+      name: updatedArea
+    });
 
-  renderPerformanceAreas();
-  $("#areaMessage").textContent = "Performance area updated successfully!";
+    performanceAreas[index] = updatedArea;
+    renderPerformanceAreas();
+
+    const message = $("#areaMessage");
+    if (message) {
+      message.textContent = "Performance area updated successfully!";
+    }
+  } catch (error) {
+    console.error(error);
+    alert("Unable to update performance area: " + error.message);
+  }
 }
 
-function deletePerformanceArea(index) {
+
+async function deletePerformanceArea(index) {
+  if (editingPerformanceId) {
+    alert("Finish editing the evaluation first.");
+    return;
+  }
+
   const area = performanceAreas[index];
+  const areaId = performanceAreaIds[index];
+
+  if (!area || !areaId) {
+    alert("Performance area not found. Please reload the page.");
+    return;
+  }
 
   if (!confirm(`Are you sure you want to delete "${area}"?`)) return;
 
-  performanceAreas.splice(index, 1);
+  try {
+    await deleteRecord("performanceAreas", areaId);
 
-  renderPerformanceAreas();
-  $("#areaMessage").textContent = "Performance area deleted successfully!";
+    performanceAreas.splice(index, 1);
+    performanceAreaIds.splice(index, 1);
+
+    renderPerformanceAreas();
+
+    const message = $("#areaMessage");
+    if (message) {
+      message.textContent = "Performance area deleted successfully!";
+    }
+  } catch (error) {
+    console.error(error);
+    alert("Unable to delete performance area: " + error.message);
+  }
 }
 
 function getPerformanceResult(percentage) {
@@ -1293,6 +1431,7 @@ async function savePerformance() {
     }
 
     editingPerformanceId = null;
+    await loadPerformanceAreas();
 
     if ($("#cancelPerformanceEdit")) {
       $("#cancelPerformanceEdit").style.display = "none";
@@ -1333,11 +1472,14 @@ async function editPerformance(id) {
     $("#performanceDate").value = record.date || "";
     $("#performanceYear").value = record.academicYear || "";
 
-   performanceAreas = (record.areas || []).map(area =>
-  typeof area === "string" ? area : area.name
-);
+    performanceAreas = (record.areas || []).map(area =>
+      typeof area === "string" ? area : area.name
+    );
+    // Historical evaluation criteria are a snapshot. Do not change the
+    // school's current criteria while editing an older evaluation.
+    performanceAreaIds = performanceAreas.map(() => null);
 
-renderPerformanceAreas();
+    renderPerformanceAreas();
 
 document.querySelectorAll(".performance-rating").forEach((select, index) => {
   const savedArea = (record.areas || [])[index];
@@ -1392,15 +1534,6 @@ updatePerformanceScore();
 
 function cancelPerformanceEdit() {
   editingPerformanceId = null;
-
-  performanceAreas = [
-    "Student Progress",
-    "Syllabus Coverage",
-    "Lesson Preparation",
-    "Punctuality",
-    "Classroom Performance",
-    "Assessment"
-  ];
 
   const activeButton = document.querySelector("nav button.active");
   showPage("performance", activeButton);
