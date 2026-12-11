@@ -25,12 +25,30 @@ let performanceAreas = [
   "Assessment"
 ];
 let performanceAreaIds = [];
+
 const ratingOptions = [
-  { value: 4, label: "ኣዝዩ ልዑል" },
-  { value: 3, label: "ልዑል" },
-  { value: 2, label: "ኣዕጋቢ" },
-  { value: 1, label: "ትሑት" }
+  {
+    value: 4,
+    label: "Excellent",
+    labelTi: "ኣዝዩ ልዑል"
+  },
+  {
+    value: 3,
+    label: "Very Good",
+    labelTi: "ልዑል"
+  },
+  {
+    value: 2,
+    label: "Satisfactory",
+    labelTi: "ኣዕጋቢ"
+  },
+  {
+    value: 1,
+    label: "Low",
+    labelTi: "ትሑት"
+  }
 ];
+
 const pages = {
   dashboard: `
     <h2>Dashboard</h2>
@@ -1198,7 +1216,7 @@ function getPerformanceFormData() {
   const areas = Array.from(document.querySelectorAll(".performance-rating")).map(select => ({
     name: select.dataset.area,
     score: Number(select.value),
-    rating: ratingOptions.find(option => option.value === Number(select.value))?.label || ""
+   rating: ratingOptions.find(option => option.value === Number(select.value))?.labelTi || ""
   }));
 
   return {
