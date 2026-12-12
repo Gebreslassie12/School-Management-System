@@ -964,9 +964,26 @@ async function loadPerformanceTeachers() {
       return;
     }
 
+    // Remove duplicate teachers by Teacher ID.
+    const uniqueTeachers = [];
+    const seenTeacherIds = new Set();
+
+    teachers.forEach(teacher => {
+      const teacherId = String(teacher.code || "").trim().toLowerCase();
+
+      const uniqueKey = teacherId || String(teacher.name || "")
+        .trim()
+        .toLowerCase();
+
+      if (!uniqueKey || seenTeacherIds.has(uniqueKey)) return;
+
+      seenTeacherIds.add(uniqueKey);
+      uniqueTeachers.push(teacher);
+    });
+
     select.innerHTML = `
       <option value="">Select Teacher</option>
-      ${teachers.map(teacher => `
+      ${uniqueTeachers.map(teacher => `
         <option value="${escapeHTML(teacher.id)}"
           data-name="${escapeHTML(teacher.name)}"
           data-code="${escapeHTML(teacher.code || "")}">
@@ -981,10 +998,6 @@ async function loadPerformanceTeachers() {
     select.innerHTML = `<option value="">Unable to load teachers.</option>`;
   }
 }
-
-
-
-
 async function loadPerformanceAreas() {
   const container = $("#performanceAreas");
   if (!container) return;
