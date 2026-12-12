@@ -2104,7 +2104,12 @@ async function loadAttendanceRecords() {
     const records = await getRecords("attendance");
 
     if (!records.length) {
-      element.innerHTML = "<p>ዝተመዝገበ ህላወ የለን።</p>";
+     const isTigrinya =
+  localStorage.getItem("schoolLanguage") === "ti";
+
+element.innerHTML = isTigrinya
+  ? "<p>ዝተመዝገበ ህላወ የለን።</p>"
+  : "<p>No attendance records found.</p>";
       return;
     }
 
