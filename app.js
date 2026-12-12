@@ -2113,7 +2113,8 @@ async function loadAttendanceRecords() {
     );
 
     element.innerHTML = `
-      <h3>Attendance Records</h3>
+     <h3>መዝገብ ህላወ</h3>
+     
       ${records.map(record => `
         <div class="panel">
           <strong>${escapeHTML(record.name || "")}</strong>
