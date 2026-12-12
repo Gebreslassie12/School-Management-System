@@ -516,17 +516,37 @@ function showPage(page, button) {
 /* STUDENTS, TEACHERS AND CLASSES */
 
 
+
 async function displayRecords(collectionName, elementId) {
   const element = document.getElementById(elementId);
   if (!element) return;
 
-  element.textContent = "Loading...";
+  const isTigrinya =
+    localStorage.getItem("schoolLanguage") === "ti";
+
+  const t = isTigrinya
+    ? {
+        loading: "ይፅዕን ኣሎ...",
+        empty: "ዝተመዝገበ መረዳእታ የለን።",
+        edit: "ኣርትዕ",
+        delete: "ሰርዝ",
+        unable: "መረዳእታ ምፅዓን ኣይተኻእለን።"
+      }
+    : {
+        loading: "Loading...",
+        empty: "No records found.",
+        edit: "Edit",
+        delete: "Delete",
+        unable: "Unable to load records."
+      };
+
+  element.textContent = t.loading;
 
   try {
     const records = await getRecords(collectionName);
 
     if (!records.length) {
-      element.innerHTML = "<p>No records found.</p>";
+      element.innerHTML = `<p>${t.empty}</p>`;
       return;
     }
 
@@ -536,22 +556,22 @@ async function displayRecords(collectionName, elementId) {
         <p>${escapeHTML(record.code || "")}</p>
 
         ${collectionName === "students"
-          ? `<button onclick="editStudent('${escapeHTML(record.id)}')">Edit</button>`
+          ? `<button onclick="editStudent('${escapeHTML(record.id)}')">${t.edit}</button>`
           : ""}
 
         ${collectionName === "teachers"
-          ? `<button onclick="editTeacher('${escapeHTML(record.id)}')">Edit</button>`
+          ? `<button onclick="editTeacher('${escapeHTML(record.id)}')">${t.edit}</button>`
           : ""}
 
         <button onclick="removeRecord('${escapeHTML(record.id)}','${collectionName}')">
-          Delete
+          ${t.delete}
         </button>
       </div>
     `).join("");
 
   } catch (error) {
     console.error(error);
-    element.textContent = "Unable to load records.";
+    element.textContent = t.unable;
   }
 }
 
