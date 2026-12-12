@@ -57,6 +57,45 @@ const translations = {
   "Save Evaluation": "ገምጋም ዓቅብ",
   "Saved Teacher Evaluations": "ዝተዓቀቡ ገምጋማት መምህራን",
 
+  // Teacher Performance - Saved Evaluations
+  "Performance Areas and Results": "መዳያት ኣፈጻጽማን ውጽኢቶምን",
+  "Performance Area": "መዳይ ኣፈጻጽማ",
+  "Rating": "ደረጃ",
+  "Score": "ነጥቢ",
+  "Total Score": "ጠቕላላ ነጥቢ",
+  "Maximum Score": "ዝለዓለ ነጥቢ",
+  "Average": "ማእከላይ ውጽኢት",
+  "Percentage": "ሚእታዊ መጠን",
+  "Overall Rating": "ጠቕላላ ደረጃ",
+
+  // Performance Area Names
+  "Classroom Performance": "ኣፈጻጽማ ኣብ ክፍሊ",
+  "Assessment": "ገምጋም ተምሃሮ",
+  "Syllabus Coverage": "ምሽፋን ስርዓተ ትምህርቲ",
+  "Student Progress": "ዕቤት ተምሃሮ",
+  "Lesson Preparation": "ምድላው ትምህርቲ",
+  "discipline": "ስነ-ስርዓት",
+  "Discipline": "ስነ-ስርዓት",
+  "Punctuality": "ኣብ ግዜኡ ምምጻእ",
+
+  // Performance Ratings
+  "Excellent": "ኣዝዩ ልዑል",
+  "Very Good": "ልዑል",
+  "Satisfactory": "ኣዕጋቢ",
+  "Low": "ትሑት",
+
+  // Performance Buttons and Messages
+  "Select Rating": "ደረጃ ምረፅ",
+  "Edit": "ኣርትዕ",
+  "Edit / Update": "ኣርም / ኣሐድስ",
+  "Print Evaluation": "ገምጋም ኣሕትም",
+  "Delete": "ሰርዝ",
+  "Add": "ወስኽ",
+  "Cancel Update": "ምሕዳስ ሰርዝ",
+  "Not evaluated": "ገና ኣይተገምገመን",
+  "Incomplete evaluation": "ዘይተዛዘመ ገምጋም",
+  "No evaluations found.": "ገምጋማት ኣይተረኸቡን።",
+
   "Record Attendance": "ህላወ መዝግብ",
   "Attendance for": "ህላወ ናይ",
   "Name": "ስም",
@@ -101,18 +140,10 @@ const translations = {
   "No teachers found. Register first.": "መምህራን ኣይተረኸቡን። ነቐደም መዝግብ።",
   "No records found.": "ዝተመዝገበ መረዳእታ ኣይተረኸበን።",
   "Unable to load records.": "መረዳእታ ምፅዓን ኣይተኻእለን።",
-  "Not evaluated": "ገና ኣይተገምገመን",
-  "Incomplete evaluation": "ዘይተዛዘመ ገምጋም",
-  "Select Rating": "ደረጃ ምረፅ",
-  "Add": "ወስኽ",
-  "Delete": "ሰርዝ",
-  "Edit / Update": "ኣርም / ኣሐድስ",
-  "Cancel Update": "ምሕዳስ ሰርዝ",
-  "No evaluations found.": "ገምጋማት ኣይተረኸቡን።",
   "No student results found.": "ውፅኢት ተምሃሮ ኣይተረኸበን።"
 };
 
-// ደረጃታት ገምጋም
+// Reverse translation for performance ratings
 const reverseRatings = {
   "ኣዝዩ ልዑል": "Excellent",
   "ልዑል": "Very Good",
@@ -120,7 +151,7 @@ const reverseRatings = {
   "ትሑት": "Low"
 };
 
-// ካብ Tigrinya ናብ English ዝቕይር መዝገበ ቃላት
+// Create reverse dictionary: Tigrinya to English
 const reverseTranslations = {};
 
 Object.entries(translations).forEach(([english, tigrinya]) => {
@@ -129,7 +160,7 @@ Object.entries(translations).forEach(([english, tigrinya]) => {
   }
 });
 
-// ናይ ደረጃ ትርጉማት ቅድሚት ይሰርሑ
+// Ensure performance rating translations take priority
 Object.assign(reverseTranslations, reverseRatings);
 
 (() => {
@@ -178,8 +209,6 @@ Object.assign(reverseTranslations, reverseRatings);
     } else {
       const lastValue = lastAppliedText.get(node);
 
-      // እቲ ኣፕ ባዕሉ ንጽሑፍ እንተቐይሩ፣
-      // እቲ ሓድሽ ጽሑፍ ከም መበገሲ ንወስዶ።
       if (lastValue !== undefined && currentValue !== lastValue) {
         originalText.set(node, currentValue);
       }
@@ -230,8 +259,6 @@ Object.assign(reverseTranslations, reverseRatings);
       lastSaved[attribute] !== undefined &&
       currentValue !== lastSaved[attribute]
     ) {
-      // እቲ ኣፕ ነቲ attribute እንተቐይርዎ
-      // እቲ ሓድሽ ጽሑፍ ንወስዶ።
       saved[attribute] = currentValue;
     }
 
@@ -253,14 +280,12 @@ Object.assign(reverseTranslations, reverseRatings);
 
     if (element.nodeType !== Node.ELEMENT_NODE) return;
 
-    // ኣብ ውሽጢ ናይ ኮድ ክፋላት ትርጉም ኣይንገብርን።
     if (
       ["SCRIPT", "STYLE", "NOSCRIPT"].includes(element.tagName)
     ) {
       return;
     }
 
-    // እዞም attributes ዝርአዩ ጽሑፋት ጥራይ ይትርጎሙ።
     ["placeholder", "title", "aria-label"].forEach(attribute => {
       translateAttribute(element, attribute);
     });
