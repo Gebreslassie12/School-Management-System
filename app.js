@@ -272,7 +272,7 @@ teachers: `
       <label>Subject</label>
       <input id="examSubject" placeholder="e.g. Mathematics">
 
-      <label>Semester / ስሚስተር</label>
+      <label>Semester</label>
       <select id="examSemester">
         <option value="">Select Semester</option>
         <option value="Semester 1">Semester 1</option>
