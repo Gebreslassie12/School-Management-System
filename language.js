@@ -21,10 +21,12 @@ const translations = {
   "Add Student": "ተምሃራይ ወስኽ",
 
   "Teacher Management": "ምምሕዳር መምህራን",
-  "Register Teacher": "መምህር መዝግብ",
-  "Teacher full name": "ምሉእ ስም መምህር",
-  "Teacher ID": "መለለዪ መምህር",
-  "Add Teacher": "መምህር ወስኽ",
+"Register Teacher": "መምህር መዝግብ",
+"Teacher full name": "ምሉእ ስም መምህር",
+"Teacher Full Name": "ምሉእ ስም መምህር",
+"Teacher ID": "መለለዪ መምህር",
+"Add Teacher": "መምህር ወስኽ",
+"School Management System · By Gebreslassie": "ምምሕዳር ስርዓት ቤት ትምህርቲ · ብገብረስላሴ",
 
   "Class Management": "ምምሕዳር ክፍልታት",
   "Class name (e.g. Grade 9A)": "ስም ክፍሊ (ንኣብነት ክፍሊ 9ይ ሀ)",
