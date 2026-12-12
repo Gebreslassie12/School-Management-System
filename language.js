@@ -30,6 +30,26 @@ const translations = {
 
   "Class Management": "ምምሕዳር ክፍልታት",
   "Class name (e.g. Grade 9A)": "ስም ክፍሊ (ንኣብነት ክፍሊ 9ይ ሀ)",
+
+
+  "Department or subject": "ክፍሊ ስራሕ ወይ ዓይነት ትምህርቲ",
+  "e.g. 2019 E.C.": "ንኣብነት 2019 ዓ.ም.",
+  "Describe the teacher's strengths": "ጥንካረታት እቲ መምህር ግለፅ",
+  "Describe areas that need improvement": "ምምሕያሽ ዘድልዮም ክፍልታት ግለፅ",
+  "Write recommendations": "ለበዋታት ፀሓፍ",
+  "Department head comment": "ርእይቶ ሓላፊ ክፍሊ",
+  "Department head full name": "ምሉእ ስም ሓላፊ ክፍሊ",
+  "Signature": "ፌርማ",
+  "Deputy principal comment": "ርእይቶ ምክትል ርእሰ መምህር",
+  "Deputy principal full name": "ምሉእ ስም ምክትል ርእሰ መምህር",
+  "Principal comment": "ርእይቶ ርእሰ መምህር",
+  "Principal full name": "ምሉእ ስም ርእሰ መምህር",
+  "Teacher's comment or response": "ርእይቶ ወይ መልሲ መምህር",
+  "Teacher signature": "ፌርማ መምህር",
+  "Evaluator full name": "ምሉእ ስም ገምጋሚ",
+  "Evaluator position": "መዓርግ ስራሕ ገምጋሚ",
+
+  
   "Add Class": "ክፍሊ ወስኽ",
 
   "Teacher Performance Evaluation": "ገምጋም ውፅኢት ስራሕ መምህር",
