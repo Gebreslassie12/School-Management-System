@@ -2104,7 +2104,7 @@ async function loadAttendanceRecords() {
     const records = await getRecords("attendance");
 
     if (!records.length) {
-      element.innerHTML = "<p>No attendance records found.</p>";
+      element.innerHTML = "<p>ዝተመዝገበ ህላወ የለን።</p>";
       return;
     }
 
