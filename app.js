@@ -1991,10 +1991,8 @@ async function loadAttendanceNames() {
       return;
     }
 
-   select.innerHTML = `
-  <option value="">Select a name</option>
-`;
-      
+    select.innerHTML = `
+      <option value="">Select a name</option>
       ${people.map(person => `
         <option value="${escapeHTML(person.id)}"
           data-name="${escapeHTML(person.name || "")}"
@@ -2004,9 +2002,11 @@ async function loadAttendanceNames() {
         </option>
       `).join("")}
     `;
+
   } catch (error) {
     console.error("Attendance names error:", error);
     select.innerHTML = `<option value="">Could not load names.</option>`;
+  }
   }
 }
 
