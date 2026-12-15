@@ -1995,7 +1995,7 @@ async function loadAttendanceNames() {
   <option value="">Select a name</option>
 
       
-      ${people.map(person => `
+      ${people.map(person => 
         <option value="${escapeHTML(person.id)}"
           data-name="${escapeHTML(person.name || "")}"
           data-code="${escapeHTML(person.code || "")}">
