@@ -1975,6 +1975,8 @@ const commentSection = (title, comment, name, signature, date) => `
 
 /* ATTENDANCE */
 
+/* ATTENDANCE */
+
 async function loadAttendanceNames() {
   const type = $("#attendanceType")?.value;
   const select = $("#attendancePerson");
@@ -2007,9 +2009,7 @@ async function loadAttendanceNames() {
     console.error("Attendance names error:", error);
     select.innerHTML = `<option value="">Could not load names.</option>`;
   }
-  }
 }
-
 async function saveAttendance() {
   if (attendanceSaving) return;
 
