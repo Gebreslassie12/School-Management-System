@@ -4059,14 +4059,12 @@ async function generateReport() {
 
   const { fromDate, toDate } = getReportDateRange();
 
-  if (fromDate && toDate && fromDate > toDate) {
-   if (message) {
-  message.textContent = editingMarkListId
-    ? "Mark list updated successfully."
-    : "Mark list saved successfully.";
-}
-    return;
+ if (fromDate && toDate && fromDate > toDate) {
+  if (message) {
+    message.textContent = "Start date cannot be after end date.";
   }
+  return;
+}
 
   output.innerHTML = "<p>Generating report...</p>";
 
