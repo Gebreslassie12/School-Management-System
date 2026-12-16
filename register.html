@@ -5,16 +5,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b1f3a">
+  <meta name="description" content="Register your school in the School Management System.">
 
-  <title>Register School</title>
+  <title>Register School | School Management System</title>
 
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
 
   <style>
     .register-box {
+      width: calc(100% - 32px);
       max-width: 450px;
       margin: 40px auto;
       padding: 25px;
+      box-sizing: border-box;
       background: white;
       border-radius: 12px;
       box-shadow: 0 2px 12px #00000015;
@@ -25,7 +29,7 @@
       width: 100%;
       box-sizing: border-box;
       padding: 12px;
-      margin: 12px 0;
+      margin: 8px 0 15px;
       border: 1px solid #ccd5e0;
       border-radius: 7px;
       font-size: 16px;
@@ -65,48 +69,61 @@
     <p>By Gebreslassie</p>
   </header>
 
-  <div class="register-box">
+  <main class="register-box">
 
     <h2>Register Your School</h2>
 
     <form id="registerForm">
 
+      <label for="schoolName">School Name</label>
       <input
         type="text"
         id="schoolName"
+        name="schoolName"
         placeholder="School Name"
         autocomplete="organization"
+        maxlength="150"
         required
       >
 
+      <label for="ownerName">School Owner / Administrator Name</label>
       <input
         type="text"
         id="ownerName"
+        name="ownerName"
         placeholder="School Owner / Administrator Name"
         autocomplete="name"
+        maxlength="150"
         required
       >
 
+      <label for="email">Email Address</label>
       <input
         type="email"
         id="email"
+        name="email"
         placeholder="Email Address"
         autocomplete="email"
         required
       >
 
+      <label for="phone">Phone Number</label>
       <input
         type="tel"
         id="phone"
+        name="phone"
         placeholder="Phone Number"
         autocomplete="tel"
+        maxlength="30"
         required
       >
 
+      <label for="password">Create Password</label>
       <input
         type="password"
         id="password"
-        placeholder="Create Password (minimum 6 characters)"
+        name="password"
+        placeholder="Minimum 6 characters"
         autocomplete="new-password"
         minlength="6"
         required
@@ -125,13 +142,14 @@
       <a href="./login.html">Login here</a>
     </p>
 
-  </div>
+  </main>
 
   <script type="module">
 
     import {
       createUserWithEmailAndPassword,
-      deleteUser
+      deleteUser,
+      signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     import {
@@ -150,6 +168,8 @@
 
       event.preventDefault();
 
+      if (button.disabled) return;
+
       const schoolName =
         document.getElementById("schoolName").value.trim();
 
@@ -165,38 +185,26 @@
       const password =
         document.getElementById("password").value;
 
-      // Validate form
-      if (
-        !schoolName ||
-        !ownerName ||
-        !email ||
-        !phone ||
-        !password
-      ) {
-
-        message.textContent =
-          "Please complete all fields.";
-
+      if (!schoolName || !ownerName || !email || !phone || !password) {
+        message.textContent = "Please complete all fields.";
         message.style.color = "red";
         return;
-
       }
 
       if (password.length < 6) {
-
         message.textContent =
           "Password must contain at least 6 characters.";
-
         message.style.color = "red";
         return;
-
       }
 
       button.disabled = true;
       button.textContent = "Registering...";
       message.textContent = "";
+      message.style.color = "red";
 
       let user = null;
+      let schoolRecordSaved = false;
 
       try {
 
@@ -209,21 +217,30 @@
 
         user = result.user;
 
-        // Save school information in Firestore
+        // Save school registration information
         await setDoc(
           doc(db, "schools", user.uid),
           {
-            schoolName: schoolName,
-            ownerName: ownerName,
-            email: email,
-            phone: phone,
+            schoolName,
+            ownerName,
+            email,
+            phone,
             status: "pending",
             createdAt: serverTimestamp()
           }
         );
 
+        schoolRecordSaved = true;
+
+        // Sign out after successful registration
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.error("Sign out error:", signOutError);
+        }
+
         message.textContent =
-          "Registration successful. Your account is waiting for approval. Please login.";
+          "Registration successful! Your school account is waiting for approval. Please login after approval.";
 
         message.style.color = "green";
 
@@ -232,29 +249,21 @@
         button.textContent = "Registration Complete";
 
         setTimeout(() => {
-          window.location.href = "./login.html";
-        }, 2500);
+          window.location.replace("./login.html");
+        }, 3000);
 
       } catch (error) {
 
         console.error("Registration error:", error);
 
-        // Remove Auth account if Firestore registration failed
-        if (user) {
+        // Clean up Auth account if Firestore save failed
+        if (user && !schoolRecordSaved) {
 
           try {
-
             await deleteUser(user);
-
           } catch (deleteError) {
-
-            console.error(
-              "Account cleanup failed:",
-              deleteError
-            );
-
+            console.error("Account cleanup failed:", deleteError);
           }
-
         }
 
         if (error.code === "auth/email-already-in-use") {
@@ -277,6 +286,16 @@
           message.textContent =
             "Network error. Please check your internet connection.";
 
+        } else if (error.code === "auth/operation-not-allowed") {
+
+          message.textContent =
+            "Email and password registration is not enabled.";
+
+        } else if (error.code === "permission-denied" && user) {
+
+          message.textContent =
+            "Registration could not save school information. Please contact the administrator if the problem continues.";
+
         } else {
 
           message.textContent =
@@ -297,4 +316,3 @@
 
 </body>
 </html>
-
