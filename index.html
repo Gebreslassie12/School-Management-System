@@ -11,16 +11,10 @@
 
   <title>School Management System</title>
 
-  <!-- Main stylesheet -->
   <link rel="stylesheet" href="./style.css">
-
-  <!-- PWA Manifest -->
   <link rel="manifest" href="./manifest.json">
-
-  <!-- Application icon -->
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
 
-  <!-- Mobile application settings -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,85 +53,65 @@
 
 <body>
 
-  <!-- Application Header -->
   <header>
     <h1>School Management System</h1>
     <p>By Gebreslassie</p>
   </header>
 
-  <!-- Navigation -->
   <nav>
-
-    <button
-      type="button"
-      class="active"
+    <button type="button" class="active"
       onclick="showPage('dashboard', this)">
       Dashboard
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('students', this)">
       Students
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('teachers', this)">
       Teachers
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('performance', this)">
       Teacher Performance
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('classes', this)">
       Classes &amp; Subjects
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('attendance', this)">
       Attendance
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('results', this)">
       Exams &amp; Results
     </button>
 
-    <button
-      type="button"
+    <button type="button"
       onclick="showPage('reports', this)">
       Reports
     </button>
 
-    <!-- My Profile -->
-    <button
-      type="button"
+    <button type="button"
       onclick="window.location.href='./profile.html'">
       My Profile
     </button>
-
   </nav>
 
-  <!-- Main Application Content -->
   <main id="content">
-
     <p id="loadingMessage">
       Loading School Management System...
     </p>
-
   </main>
 
-  <!-- Application Error Display -->
   <div id="appError" role="alert" aria-live="assertive">
-
     <h3>Application Error</h3>
 
     <p>
@@ -145,18 +119,13 @@
     </p>
 
     <pre id="errorDetails"></pre>
-
   </div>
 
-  <!-- Footer -->
   <footer>
     School Management System · By Gebreslassie
   </footer>
 
-  <!-- Error Handling -->
   <script>
-
-    // Temporary function until app.js loads
     window.showPage = function(page, button) {
       console.warn(
         "Application is still loading. Requested page:",
@@ -164,9 +133,7 @@
       );
     };
 
-    // Display application errors
     function displayAppError(message) {
-
       const errorBox =
         document.getElementById("appError");
 
@@ -174,64 +141,46 @@
         document.getElementById("errorDetails");
 
       if (errorBox && errorDetails) {
-
         errorDetails.textContent = String(message);
-
         errorBox.style.display = "block";
-
       }
-
     }
 
-    // JavaScript errors
     window.addEventListener("error", function(event) {
-
       displayAppError(
         "Error: " +
         (event.message || "Unknown error") +
-
         "\nFile: " +
         (event.filename || "Unknown") +
-
         "\nLine: " +
         (event.lineno || "Unknown")
       );
-
     });
 
-    // Promise errors
     window.addEventListener(
       "unhandledrejection",
       function(event) {
-
         const reason = event.reason;
 
         displayAppError(
           "Promise Error: " +
-
           (
             reason && reason.message
               ? reason.message
               : String(reason)
           )
         );
-
       }
     );
 
-    // Check whether the application loaded
     window.addEventListener("load", function() {
-
       setTimeout(function() {
-
         const loading =
           document.getElementById("loadingMessage");
 
         if (loading && loading.isConnected) {
-
           displayAppError(
             "The application did not replace the loading message.\n\n" +
-
             "Please check:\n" +
             "1. app.js\n" +
             "2. firebase.js\n" +
@@ -239,53 +188,33 @@
             "4. JavaScript errors\n" +
             "5. Internet connection"
           );
-
         }
-
       }, 12000);
-
     });
-
   </script>
-
-  <!-- Language Translation -->
-  <script src="./language.js"></script>
 
   <!-- Main Application Module -->
   <script type="module" src="./app.js"></script>
 
-  <!-- Progressive Web App Service Worker -->
   <script>
-
     if ("serviceWorker" in navigator) {
-
       window.addEventListener("load", function() {
-
         navigator.serviceWorker
           .register("./sw.js")
-
           .then(function(registration) {
-
             console.log(
               "Service Worker registered successfully:",
               registration.scope
             );
-
           })
-
           .catch(function(error) {
-
             console.error(
               "Service Worker registration failed:",
               error
             );
-
           });
-
       });
-
     }
-
   </script>
 
   <noscript>
@@ -297,4 +226,3 @@
 
 </body>
 </html>
-```
