@@ -27,28 +27,11 @@ let performanceAreas = [
 let performanceAreaIds = [];
 
 const ratingOptions = [
-  {
-    value: 4,
-    label: "Excellent",
-    labelTi: "ኣዝዩ ልዑል"
-  },
-  {
-    value: 3,
-    label: "Very Good",
-    labelTi: "ልዑል"
-  },
-  {
-    value: 2,
-    label: "Satisfactory",
-    labelTi: "ኣዕጋቢ"
-  },
-  {
-    value: 1,
-    label: "Low",
-    labelTi: "ትሑት"
-  }
+  { value: 4, label: "Excellent" },
+  { value: 3, label: "Very Good" },
+  { value: 2, label: "Satisfactory" },
+  { value: 1, label: "Low" }
 ];
-
 const pages = {
   dashboard: `
     <h2>Dashboard</h2>
@@ -517,28 +500,18 @@ function showPage(page, button) {
 
 
 
+
 async function displayRecords(collectionName, elementId) {
   const element = document.getElementById(elementId);
   if (!element) return;
 
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
-
-  const t = isTigrinya
-    ? {
-        loading: "ይፅዕን ኣሎ...",
-        empty: "ዝተመዝገበ መረዳእታ የለን።",
-        edit: "ኣርትዕ",
-        delete: "ሰርዝ",
-        unable: "መረዳእታ ምፅዓን ኣይተኻእለን።"
-      }
-    : {
-        loading: "Loading...",
-        empty: "No records found.",
-        edit: "Edit",
-        delete: "Delete",
-        unable: "Unable to load records."
-      };
+  const t = {
+    loading: "Loading...",
+    empty: "No records found.",
+    edit: "Edit",
+    delete: "Delete",
+    unable: "Unable to load records."
+  };
 
   element.textContent = t.loading;
 
@@ -786,14 +759,34 @@ async function addStudent() {
   }
 }
 
+
 async function loadStudentClasses() {
   const select = $("#studentClass");
   if (!select) return;
+
   try {
     const classes = await getRecords("classes");
-    select.innerHTML = `<option value="">Select Class</option>` + classes.map(c => `<option value="${escapeHTML(c.name||"")}">${escapeHTML(c.name||"")}</option>`).join("");
-    if (!classes.length) select.innerHTML = `<option value="">Register a class first</option>`;
-  } catch(error) { console.error(error); select.innerHTML=`<option value="">Unable to load classes</option>`; }
+
+    if (!classes.length) {
+      select.innerHTML =
+        `<option value="">Register a class first</option>`;
+      return;
+    }
+
+    select.innerHTML =
+      `<option value="">Select Class</option>` +
+      classes.map(c => `
+        <option value="${escapeHTML(c.name || "")}">
+          ${escapeHTML(c.name || "")}
+        </option>
+      `).join("");
+
+  } catch (error) {
+    console.error(error);
+
+    select.innerHTML =
+      `<option value="">Unable to load classes</option>`;
+  }
 }
 
 
@@ -1195,24 +1188,20 @@ async function deletePerformanceArea(index) {
 
 
 function getPerformanceResult(percentage) {
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
-
   if (percentage >= 90) {
-    return isTigrinya ? "ኣዝዩ ልዑል" : "Excellent";
+    return "Excellent";
   }
 
   if (percentage >= 75) {
-    return isTigrinya ? "ልዑል" : "Very Good";
+    return "Very Good";
   }
 
   if (percentage >= 50) {
-    return isTigrinya ? "ኣዕጋቢ" : "Satisfactory";
+    return "Satisfactory";
   }
 
-  return isTigrinya ? "ትሑት" : "Low";
+  return "Low";
 }
-
 
 function calculatePerformance() {
   const selects = document.querySelectorAll(".performance-rating");
@@ -1231,21 +1220,12 @@ function calculatePerformance() {
   const average = completed ? total / completed : 0;
   const percentage = maximum ? (total / maximum) * 100 : 0;
 
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
-
   let overall = "";
 
   if (completed === selects.length && selects.length > 0) {
     overall = getPerformanceResult(percentage);
-
-    if (isTigrinya) {
-      overall = getRatingLabel(overall);
-    }
   } else {
-    overall = isTigrinya
-      ? "ዘይተዛዘመ ገምጋም"
-      : "Incomplete evaluation";
+    overall = "Incomplete evaluation";
   }
 
   return {
@@ -1257,36 +1237,39 @@ function calculatePerformance() {
     overall
   };
 }
-
-
 function updatePerformanceScore() {
   if (!$("#performanceTotal")) return;
 
   const result = calculatePerformance();
 
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
-
   $("#performanceTotal").textContent = result.total;
   $("#performanceMaximum").textContent = result.maximum;
-  $("#performanceAverage").textContent = result.average.toFixed(2);
+  $("#performanceAverage").textContent =
+    result.average.toFixed(2);
+
   $("#performancePercentage").textContent =
     result.percentage.toFixed(1) + "%";
 
-  $("#performanceOverall").textContent = isTigrinya
-    ? getRatingLabel(result.overall)
-    : result.overall;
+  $("#performanceOverall").textContent =
+    getRatingLabel(result.overall);
 }
+
 
 function getPerformanceFormData() {
   const teacherSelect = $("#performanceTeacher");
-  const selectedTeacher = teacherSelect.options[teacherSelect.selectedIndex];
+  const selectedTeacher =
+    teacherSelect.options[teacherSelect.selectedIndex];
+
   const result = calculatePerformance();
 
-  const areas = Array.from(document.querySelectorAll(".performance-rating")).map(select => ({
+  const areas = Array.from(
+    document.querySelectorAll(".performance-rating")
+  ).map(select => ({
     name: select.dataset.area,
     score: Number(select.value),
-   rating: ratingOptions.find(option => option.value === Number(select.value))?.labelTi || ""
+    rating: ratingOptions.find(
+      option => option.value === Number(select.value)
+    )?.label || ""
   }));
 
   return {
@@ -1317,12 +1300,11 @@ function getPerformanceFormData() {
     principalName: $("#principalName").value.trim(),
     principalSignature: $("#principalSignature").value.trim(),
     principalDate: $("#principalDate").value,
-    
-teacherComment: $("#teacherComment").value.trim(),
-teacherSignature: $("#teacherSignature").value.trim(),
-teacherSignatureDate: $("#teacherSignatureDate").value,
-evaluatorName: $("#evaluatorName").value.trim(),
-evaluatorPosition: $("#evaluatorPosition").value.trim()
+    teacherComment: $("#teacherComment").value.trim(),
+    teacherSignature: $("#teacherSignature").value.trim(),
+    teacherSignatureDate: $("#teacherSignatureDate").value,
+    evaluatorName: $("#evaluatorName").value.trim(),
+    evaluatorPosition: $("#evaluatorPosition").value.trim()
   };
 }
 
@@ -1331,182 +1313,94 @@ function renderPerformanceAreas() {
   const container = $("#performanceAreas");
   if (!container) return;
 
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
+  container.innerHTML = performanceAreas.map((area, index) => `
+    <div class="panel">
+      <label>
+        <strong>${index + 1}. ${escapeHTML(area)}</strong>
+      </label>
 
-  const areaTranslations = {
-    "Classroom Performance": "ኣፈጻጽማ ኣብ ክፍሊ",
-    "Assessment": "ገምጋም ተምሃሮ",
-    "Syllabus Coverage": "ምሽፋን ስርዓተ ትምህርቲ",
-    "Student Progress": "ዕቤት ተምሃሮ",
-    "Lesson Preparation": "ምድላው ትምህርቲ",
-    "discipline": "ስነ-ስርዓት",
-    "Discipline": "ስነ-ስርዓት",
-    "Punctuality": "ኣብ ግዜኡ ምምጻእ"
-  };
+      <div style="display:flex; gap:8px; margin:8px 0;">
+        <button type="button"
+          onclick="editPerformanceArea(${index})">
+          Edit
+        </button>
 
-  const labels = isTigrinya
-    ? {
-        edit: "ኣርትዕ",
-        delete: "ሰርዝ",
-        select: "ደረጃ ምረጽ"
-      }
-    : {
-        edit: "Edit",
-        delete: "Delete",
-        select: "Select Rating"
-      };
-
-  container.innerHTML = performanceAreas.map((area, index) => {
-    const displayArea = isTigrinya
-      ? (areaTranslations[area] || area)
-      : area;
-
-    return `
-      <div class="panel">
-        <label>
-          <strong>${index + 1}. ${escapeHTML(displayArea)}</strong>
-        </label>
-
-        <div style="display:flex; gap:8px; margin:8px 0;">
-          <button type="button"
-            onclick="editPerformanceArea(${index})">
-            ${labels.edit}
-          </button>
-
-          <button type="button"
-            onclick="deletePerformanceArea(${index})">
-            ${labels.delete}
-          </button>
-        </div>
-
-        <select class="performance-rating"
-          data-area="${escapeHTML(area)}"
-          onchange="updatePerformanceScore()">
-          <option value="">${labels.select}</option>
-          ${ratingOptions.map(option => `
-            <option value="${option.value}">
-  ${isTigrinya ? option.labelTi : option.label}
-</option>
-          `).join("")}
-        </select>
+        <button type="button"
+          onclick="deletePerformanceArea(${index})">
+          Delete
+        </button>
       </div>
-    `;
-  }).join("");
+
+      <select class="performance-rating"
+        data-area="${escapeHTML(area)}"
+        onchange="updatePerformanceScore()">
+
+        <option value="">Select Rating</option>
+
+        ${ratingOptions.map(option => `
+          <option value="${option.value}">
+            ${option.label}
+          </option>
+        `).join("")}
+
+      </select>
+    </div>
+  `).join("");
 
   updatePerformanceScore();
 }
 
-function getRatingLabel(value) {
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
 
-  const englishRatings = {
+
+function getRatingLabel(value) {
+  const ratings = {
     4: "Excellent",
     3: "Very Good",
     2: "Satisfactory",
     1: "Low",
+
+    "Excellent": "Excellent",
+    "Very Good": "Very Good",
+    "Satisfactory": "Satisfactory",
+    "Low": "Low",
+
     "ኣዝዩ ልዑል": "Excellent",
     "ልዑል": "Very Good",
     "ኣዕጋቢ": "Satisfactory",
     "ትሑት": "Low"
   };
 
-  const tigrinyaRatings = {
-    4: "ኣዝዩ ልዑል",
-    3: "ልዑል",
-    2: "ኣዕጋቢ",
-    1: "ትሑት",
-    "Excellent": "ኣዝዩ ልዑል",
-    "Very Good": "ልዑል",
-    "Satisfactory": "ኣዕጋቢ",
-    "Low": "ትሑት"
-  };
-
-  const ratings = isTigrinya
-    ? tigrinyaRatings
-    : englishRatings;
-
   return ratings[value] || value || "";
 }
-
-
 
 
 async function loadPerformanceRecords() {
   const element = $("#performanceList");
   if (!element) return;
 
-  const isTigrinya =
-    localStorage.getItem("schoolLanguage") === "ti";
-
-  const t = isTigrinya
-    ? {
-        loading: "ገምጋማት ይጽዓን ኣሎ...",
-        noRecords: "ዝተመዝገበ ገምጋም የለን።",
-        unable: "ገምጋማት ምጽዓን ኣይተኻእለን።",
-        teacherId: "መለለዪ መምህር",
-        date: "ዕለት",
-        department: "ክፍሊ",
-        areas: "መዳያት ኣፈጻጽማን ውጽኢቶምን",
-        number: "ቁ.",
-        area: "መዳይ ኣፈጻጽማ",
-        rating: "ደረጃ",
-        score: "ነጥቢ",
-        result: "ጠቕላላ ውጽኢት ኣፈጻጽማ",
-        total: "ጠቕላላ ነጥቢ",
-        average: "ማእከላይ ውጽኢት",
-        percentage: "ሚእታዊ መጠን",
-        overall: "ጠቕላላ ደረጃ",
-        strengths: "ጥንካረታት መምህር",
-        improvements: "ክመሓየሹ ዘለዎም መዳያት",
-        recommendations: "ለበዋታት",
-        edit: "ኣርትዕ / ኣሐድስ",
-        print: "ገምጋም ኣሕትም",
-        delete: "ሰርዝ"
-      }
-    : {
-        loading: "Loading evaluations...",
-        noRecords: "No evaluations found.",
-        unable: "Unable to load evaluations.",
-        teacherId: "Teacher ID",
-        date: "Date",
-        department: "Department",
-        areas: "Performance Areas and Results",
-        number: "No.",
-        area: "Performance Area",
-        rating: "Rating",
-        score: "Score",
-        result: "Overall Performance Result",
-        total: "Total Score",
-        average: "Average",
-        percentage: "Percentage",
-        overall: "Overall Rating",
-        strengths: "Teacher's Strengths",
-        improvements: "Areas for Improvement",
-        recommendations: "Recommendations",
-        edit: "Edit / Update",
-        print: "Print Evaluation",
-        delete: "Delete"
-      };
-
-  const areaTranslations = {
-    "Classroom Performance": "ኣፈጻጽማ ኣብ ክፍሊ",
-    "Assessment": "ገምጋም ተምሃሮ",
-    "Syllabus Coverage": "ምሽፋን ስርዓተ ትምህርቲ",
-    "Student Progress": "ዕቤት ተምሃሮ",
-    "Lesson Preparation": "ምድላው ትምህርቲ",
-    "discipline": "ስነ-ስርዓት",
-    "Discipline": "ስነ-ስርዓት",
-    "Punctuality": "ኣብ ግዜኡ ምምጻእ"
-  };
-
-  const displayAreaName = name => {
-    const safeName = name || "";
-
-    return isTigrinya
-      ? (areaTranslations[safeName] || safeName)
-      : safeName;
+  const t = {
+    loading: "Loading evaluations...",
+    noRecords: "No evaluations found.",
+    unable: "Unable to load evaluations.",
+    teacherId: "Teacher ID",
+    date: "Date",
+    department: "Department",
+    areas: "Performance Areas and Results",
+    number: "No.",
+    area: "Performance Area",
+    rating: "Rating",
+    score: "Score",
+    result: "Overall Performance Result",
+    total: "Total Score",
+    average: "Average",
+    percentage: "Percentage",
+    overall: "Overall Rating",
+    strengths: "Teacher's Strengths",
+    improvements: "Areas for Improvement",
+    recommendations: "Recommendations",
+    edit: "Edit / Update",
+    print: "Print Evaluation",
+    delete: "Delete"
   };
 
   element.textContent = t.loading;
@@ -1554,12 +1448,8 @@ async function loadPerformanceRecords() {
             ${(record.areas || []).map((area, index) => `
               <tr>
                 <td>${index + 1}</td>
-                <td>${escapeHTML(displayAreaName(area.name))}</td>
-                <td>${escapeHTML(
-                  isTigrinya
-                    ? getRatingLabel(area.rating)
-                    : getRatingLabel(area.rating)
-                )}</td>
+                <td>${escapeHTML(area.name || "")}</td>
+                <td>${escapeHTML(getRatingLabel(area.rating))}</td>
                 <td>${escapeHTML(area.score)}</td>
               </tr>
             `).join("")}
@@ -1609,10 +1499,12 @@ async function loadPerformanceRecords() {
     `).join("");
 
   } catch (error) {
-    console.error(error);
+    console.error("Load performance records error:", error);
     element.textContent = t.unable;
   }
 }
+
+
 
 
 async function savePerformance() {
@@ -1624,18 +1516,20 @@ async function savePerformance() {
   const result = calculatePerformance();
 
   if (!evaluation.teacherId) {
-    message.textContent = "Please select a teacher.";
+    if (message) message.textContent = "Please select a teacher.";
     return;
   }
 
   if (!evaluation.date) {
-    message.textContent = "Please select an evaluation date.";
+    if (message) message.textContent = "Please select an evaluation date.";
     return;
   }
 
-  if (!result.completed || result.completed !==
-      document.querySelectorAll(".performance-rating").length) {
-    message.textContent = "Please rate all performance areas.";
+  if (
+    !result.completed ||
+    result.completed !== document.querySelectorAll(".performance-rating").length
+  ) {
+    if (message) message.textContent = "Please rate all performance areas.";
     return;
   }
 
@@ -1656,25 +1550,30 @@ async function savePerformance() {
         evaluation
       );
 
-      message.textContent = "Evaluation updated successfully!";
+      if (message) message.textContent = "Evaluation updated successfully!";
     } else {
       await addRecord("performance", evaluation);
 
-      message.textContent = "Evaluation saved successfully!";
+      if (message) message.textContent = "Evaluation saved successfully!";
     }
 
     editingPerformanceId = null;
+
     await loadPerformanceAreas();
 
-    if ($("#cancelPerformanceEdit")) {
-      $("#cancelPerformanceEdit").style.display = "none";
+    const cancelButton = $("#cancelPerformanceEdit");
+    if (cancelButton) {
+      cancelButton.style.display = "none";
     }
 
     await loadPerformanceRecords();
 
   } catch (error) {
-    console.error(error);
-    message.textContent = "Error: " + error.message;
+    console.error("Save performance error:", error);
+
+    if (message) {
+      message.textContent = "Error: " + error.message;
+    }
 
   } finally {
     performanceSaving = false;
@@ -1800,6 +1699,7 @@ function cancelPerformanceEdit() {
 
 /* PRINT TEACHER PERFORMANCE EVALUATION */
 
+
 async function printPerformance(id) {
   const printWindow = window.open("", "_blank");
 
@@ -1809,7 +1709,9 @@ async function printPerformance(id) {
   }
 
   printWindow.document.open();
-  printWindow.document.write("<h2 style='font-family:Arial;text-align:center'>Preparing Teacher Evaluation...</h2>");
+  printWindow.document.write(
+    "<h2 style='font-family:Arial;text-align:center'>Preparing Teacher Evaluation...</h2>"
+  );
   printWindow.document.close();
 
   try {
@@ -1822,58 +1724,25 @@ async function printPerformance(id) {
       return;
     }
 
-    
-const isTigrinya =
-  localStorage.getItem("schoolLanguage") === "ti";
+    const areaRows = (record.areas || []).map((area, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(area.name || "")}</td>
+        <td>${escapeHTML(getRatingLabel(area.rating))}</td>
+        <td>${escapeHTML(area.score ?? "")}</td>
+      </tr>
+    `).join("");
 
-const getRatingLabel = (value) => {
-  const englishRatings = {
-    4: "Excellent",
-    3: "Very Good",
-    2: "Satisfactory",
-    1: "Low",
-    "ኣዝዩ ልዑል": "Excellent",
-    "ልዑል": "Very Good",
-    "ኣዕጋቢ": "Satisfactory",
-    "ትሑት": "Low"
-  };
+    const commentSection = (title, comment, name, signature, date) => `
+      <div class="approval">
+        <h3>${title}</h3>
+        <p><strong>Comment:</strong> ${escapeHTML(comment || "")}</p>
+        <p><strong>Name:</strong> ${escapeHTML(name || "")}</p>
+        <p><strong>Signature:</strong> ${escapeHTML(signature || "")}</p>
+        <p><strong>Date:</strong> ${escapeHTML(date || "")}</p>
+      </div>
+    `;
 
-  const tigrinyaRatings = {
-    4: "ኣዝዩ ልዑል",
-    3: "ልዑል",
-    2: "ኣዕጋቢ",
-    1: "ትሑት",
-    "Excellent": "ኣዝዩ ልዑል",
-    "Very Good": "ልዑል",
-    "Satisfactory": "ኣዕጋቢ",
-    "Low": "ትሑት"
-  };
-
-  const ratings = isTigrinya
-    ? tigrinyaRatings
-    : englishRatings;
-
-  return ratings[value] || value || "";
-};
-
-const areaRows = (record.areas || []).map((area, index) => `
-  <tr>
-    <td>${index + 1}</td>
-    <td>${escapeHTML(area.name)}</td>
-    <td>${escapeHTML(getRatingLabel(area.score || area.rating))}</td>
-    <td>${escapeHTML(area.score)}</td>
-  </tr>
-`).join("");
-
-const commentSection = (title, comment, name, signature, date) => `
-  <div class="approval">
-    <h3>${title}</h3>
-    <p><strong>Comment:</strong> ${escapeHTML(comment || "")}</p>
-    <p><strong>Name:</strong> ${escapeHTML(name || "")}</p>
-    <p><strong>Signature:</strong> ${escapeHTML(signature || "")}</p>
-    <p><strong>Date:</strong> ${escapeHTML(date || "")}</p>
-  </div>
-`;
     const report = `
       <!DOCTYPE html>
       <html>
@@ -1882,28 +1751,81 @@ const commentSection = (title, comment, name, signature, date) => `
         <title>Teacher Performance Evaluation</title>
         <style>
           @page { size: A4; margin: 15mm; }
-          body { font-family: Arial, sans-serif; color: #111; font-size: 12px; line-height: 1.5; }
+          body {
+            font-family: Arial, sans-serif;
+            color: #111;
+            font-size: 12px;
+            line-height: 1.5;
+          }
           h1, h2 { text-align: center; }
           h1 { font-size: 20px; }
           h2 { font-size: 16px; }
-          .subtitle { text-align: center; margin-bottom: 20px; }
-          .info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
-          table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-          th, td { border: 1px solid #333; padding: 7px; text-align: left; }
-          th { background: #eee; }
-          .summary, .approval { border: 1px solid #333; padding: 10px; margin: 12px 0; }
-          .approval { min-height: 100px; page-break-inside: avoid; }
-          .approval h3 { text-align: left; margin-top: 0; }
-          .footer { text-align: center; margin-top: 20px; font-size: 10px; }
-          @media screen {
-            body { max-width: 850px; margin: 20px auto; padding: 20px; }
-            .print-button { display: block; margin: 20px auto; padding: 12px 25px; background: #0b1f3a; color: white; border: 0; border-radius: 5px; font-size: 16px; }
+          .subtitle {
+            text-align: center;
+            margin-bottom: 20px;
           }
-          @media print { .print-button { display: none; } }
+          .info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+          }
+          th, td {
+            border: 1px solid #333;
+            padding: 7px;
+            text-align: left;
+          }
+          th { background: #eee; }
+          .summary, .approval {
+            border: 1px solid #333;
+            padding: 10px;
+            margin: 12px 0;
+          }
+          .approval {
+            min-height: 100px;
+            page-break-inside: avoid;
+          }
+          .approval h3 {
+            text-align: left;
+            margin-top: 0;
+          }
+          .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 10px;
+          }
+          @media screen {
+            body {
+              max-width: 850px;
+              margin: 20px auto;
+              padding: 20px;
+            }
+            .print-button {
+              display: block;
+              margin: 20px auto;
+              padding: 12px 25px;
+              background: #0b1f3a;
+              color: white;
+              border: 0;
+              border-radius: 5px;
+              font-size: 16px;
+            }
+          }
+          @media print {
+            .print-button { display: none; }
+          }
         </style>
       </head>
       <body>
-        <button class="print-button" onclick="window.print()">PRINT EVALUATION</button>
+        <button class="print-button" onclick="window.print()">
+          PRINT EVALUATION
+        </button>
+
         <h1>TEACHER PERFORMANCE EVALUATION</h1>
         <div class="subtitle">School Management System</div>
 
@@ -1919,33 +1841,72 @@ const commentSection = (title, comment, name, signature, date) => `
 
         <h2>PERFORMANCE EVALUATION CRITERIA</h2>
         <table>
-          <thead><tr><th>No.</th><th>Performance Area</th><th>Rating</th><th>Score</th></tr></thead>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Performance Area</th>
+              <th>Rating</th>
+              <th>Score</th>
+            </tr>
+          </thead>
           <tbody>${areaRows}</tbody>
         </table>
 
         <div class="summary">
           <h3>OVERALL PERFORMANCE RESULT</h3>
-          <p>Total Score: ${escapeHTML(record.totalScore)} / ${escapeHTML(record.maximumScore)}</p>
-          <p>Average: ${escapeHTML(record.average)}</p>
-          <p>Percentage: ${escapeHTML(record.percentage)}%</p>
-         <p><strong>Overall Rating: ${escapeHTML(getRatingLabel(
-  record.average >= 3.5 ? 4 :
-  record.average >= 2.5 ? 3 :
-  record.average >= 1.5 ? 2 : 1
-))}</strong></p>
+          <p>Total Score: ${escapeHTML(record.totalScore ?? "")} / ${escapeHTML(record.maximumScore ?? "")}</p>
+          <p>Average: ${escapeHTML(record.average ?? "")}</p>
+          <p>Percentage: ${escapeHTML(record.percentage ?? "")}%</p>
+          <p><strong>Overall Rating: ${escapeHTML(
+            getRatingLabel(
+              record.overallRating ??
+              (record.average >= 3.5 ? 4 :
+               record.average >= 2.5 ? 3 :
+               record.average >= 1.5 ? 2 : 1)
+            )
+          )}</strong></p>
         </div>
 
         <h3>TEACHER'S STRENGTHS</h3>
         <p>${escapeHTML(record.strengths || "")}</p>
+
         <h3>AREAS FOR IMPROVEMENT</h3>
         <p>${escapeHTML(record.improvements || "")}</p>
+
         <h3>RECOMMENDATIONS</h3>
         <p>${escapeHTML(record.recommendations || "")}</p>
 
-        ${commentSection("DEPARTMENT HEAD'S COMMENT AND SIGNATURE", record.departmentComment, record.departmentHeadName, record.departmentHeadSignature, record.departmentHeadDate)}
-        ${commentSection("DEPUTY PRINCIPAL'S COMMENT AND SIGNATURE", record.deputyComment, record.deputyName, record.deputySignature, record.deputyDate)}
-        ${commentSection("PRINCIPAL'S COMMENT AND SIGNATURE", record.principalComment, record.principalName, record.principalSignature, record.principalDate)}
-        ${commentSection("TEACHER'S ACKNOWLEDGEMENT AND SIGNATURE", record.teacherComment, record.teacherName, record.teacherSignature, record.teacherSignatureDate)}
+        ${commentSection(
+          "DEPARTMENT HEAD'S COMMENT AND SIGNATURE",
+          record.departmentComment,
+          record.departmentHeadName,
+          record.departmentHeadSignature,
+          record.departmentHeadDate
+        )}
+
+        ${commentSection(
+          "DEPUTY PRINCIPAL'S COMMENT AND SIGNATURE",
+          record.deputyComment,
+          record.deputyName,
+          record.deputySignature,
+          record.deputyDate
+        )}
+
+        ${commentSection(
+          "PRINCIPAL'S COMMENT AND SIGNATURE",
+          record.principalComment,
+          record.principalName,
+          record.principalSignature,
+          record.principalDate
+        )}
+
+        ${commentSection(
+          "TEACHER'S ACKNOWLEDGEMENT AND SIGNATURE",
+          record.teacherComment,
+          record.teacherName,
+          record.teacherSignature,
+          record.teacherSignatureDate
+        )}
 
         <div class="approval">
           <h3>EVALUATOR</h3>
@@ -1953,7 +1914,9 @@ const commentSection = (title, comment, name, signature, date) => `
           <p>Position: ${escapeHTML(record.evaluatorPosition || "")}</p>
         </div>
 
-        <div class="footer">Teacher Performance Evaluation Report</div>
+        <div class="footer">
+          Teacher Performance Evaluation Report
+        </div>
       </body>
       </html>
     `;
@@ -1965,13 +1928,16 @@ const commentSection = (title, comment, name, signature, date) => `
 
   } catch (error) {
     console.error("Print error:", error);
+
     if (!printWindow.closed) {
-      printWindow.document.body.innerHTML = `<h2>Unable to prepare evaluation</h2><p>${escapeHTML(error.message)}</p>`;
+      printWindow.document.body.innerHTML =
+        `<h2>Unable to prepare evaluation</h2>
+         <p>${escapeHTML(error.message)}</p>`;
     }
+
     alert("Unable to print evaluation: " + error.message);
   }
 }
-
 
 /* ATTENDANCE */
 
@@ -2105,12 +2071,7 @@ async function loadAttendanceRecords() {
     const records = await getRecords("attendance");
 
     if (!records.length) {
-     const isTigrinya =
-  localStorage.getItem("schoolLanguage") === "ti";
-
-element.innerHTML = isTigrinya
-  ? "<p>ዝተመዝገበ ህላወ የለን።</p>"
-  : "<p>No attendance records found.</p>";
+    element.innerHTML = "<p>No attendance records found.</p>";
       return;
     }
 
@@ -2119,7 +2080,7 @@ element.innerHTML = isTigrinya
     );
 
     element.innerHTML = `
-     <h3>መዝገብ ህላወ</h3>
+    <h3>Attendance Records</h3>
      
       ${records.map(record => `
         <div class="panel">
@@ -2660,11 +2621,6 @@ async function loadResults() {
                   <th>Student ID</th>
                   <th>Mark</th>
               
-                  
-                  
-                  
-                  
-                  
                   
                   <th>Total</th>
                   <th>Percentage</th>
@@ -3892,11 +3848,11 @@ function getStudentSexLabel(sex) {
   const value = String(sex || "").trim().toLowerCase();
 
   if (value === "m" || value === "male") {
-    return "M (ተባ)";
+    return "M (Male)";
   }
 
   if (value === "f" || value === "female") {
-    return "F (ኣነ)";
+    return "F (Female)";
   }
 
   return "";
@@ -4054,18 +4010,20 @@ const subject =
           </div>
 
           <div class="mark-list-legend">
-            <h3>Classification / ደረጃ ነጥቢ</h3>
-            <p>
-              <strong>M:</strong> Male (ተባ) |
-              <strong>F:</strong> Female (ኣነ)
-            </p>
-            <p>
-              <strong>Below 50%:</strong> ትሕቲ 50% |
-              <strong>50–75%:</strong> 50–75% |
-              <strong>76–85%:</strong> 76–85% |
-              <strong>Above 85%:</strong> ልዕሊ 85%
-            </p>
-          </div>
+  <h3>Classification</h3>
+
+  <p>
+    <strong>M:</strong> Male |
+    <strong>F:</strong> Female
+  </p>
+
+  <p>
+    <strong>Below 50%:</strong> Below 50% |
+    <strong>50–75%:</strong> 50–75% |
+    <strong>76–85%:</strong> 76–85% |
+    <strong>Above 85%:</strong> Above 85%
+  </p>
+</div>
 
           <div class="mark-list-signatures">
             <div>Subject Teacher: ____________________</div>
@@ -4102,9 +4060,11 @@ async function generateReport() {
   const { fromDate, toDate } = getReportDateRange();
 
   if (fromDate && toDate && fromDate > toDate) {
-    if (message) {
-      message.textContent = "From Date cannot be later than To Date.";
-    }
+   if (message) {
+  message.textContent = editingMarkListId
+    ? "Mark list updated successfully."
+    : "Mark list saved successfully.";
+}
     return;
   }
 
