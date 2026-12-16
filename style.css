@@ -2,6 +2,7 @@
 /* =========================================
    SCHOOL MANAGEMENT SYSTEM
    Modern Professional Responsive Design
+   English-Only Version
    By Gebreslassie
 ========================================= */
 
@@ -34,7 +35,7 @@ html {
 body {
   margin: 0;
   padding: 0;
-  font-family: Arial, "Noto Sans Ethiopic", sans-serif;
+  font-family: Arial, sans-serif;
   background: var(--background);
   color: var(--text);
   line-height: 1.6;
@@ -43,7 +44,12 @@ body {
 
 /* HEADER */
 header {
-  background: linear-gradient(135deg, #0b1f3a, #123e68, #087ec4);
+  background: linear-gradient(
+    135deg,
+    #0b1f3a,
+    #123e68,
+    #087ec4
+  );
   color: white;
   padding: 30px 20px;
   text-align: center;
@@ -62,22 +68,6 @@ header p {
   margin: 0;
   color: #d8efff;
   font-size: 15px;
-}
-
-/* LANGUAGE SELECTOR */
-#languageSelect {
-  display: inline-block;
-  width: auto;
-  max-width: 100%;
-  padding: 10px 15px;
-  margin: 12px 5px 0;
-  border: 1px solid #b9d8f0;
-  border-radius: 9px;
-  background: white;
-  color: var(--primary);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* NAVIGATION */
@@ -287,6 +277,7 @@ button:disabled {
   background: white;
   border: 1px solid var(--border);
   border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
@@ -340,6 +331,13 @@ footer {
   font-size: 14px;
 }
 
+/* ACCESSIBILITY */
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 /* PRINT */
 @media print {
   body {
@@ -367,6 +365,10 @@ footer {
 
   table {
     min-width: 0;
+  }
+
+  .table-container {
+    overflow: visible;
   }
 }
 
