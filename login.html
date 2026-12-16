@@ -5,16 +5,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b1f3a">
+  <meta name="description" content="Login to the School Management System.">
 
-  <title>School Login</title>
+  <title>School Login | School Management System</title>
 
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
 
   <style>
     .login-box {
+      width: calc(100% - 32px);
       max-width: 420px;
       margin: 50px auto;
       padding: 25px;
+      box-sizing: border-box;
       background: white;
       border-radius: 12px;
       box-shadow: 0 2px 12px #00000015;
@@ -65,23 +69,27 @@
     <p>By Gebreslassie</p>
   </header>
 
-  <div class="login-box">
+  <main class="login-box">
 
     <h2>School Login</h2>
 
     <form id="loginForm">
 
+      <label for="email">Email address</label>
       <input
         type="email"
         id="email"
+        name="email"
         placeholder="Email address"
         autocomplete="username"
         required
       >
 
+      <label for="password">Password</label>
       <input
         type="password"
         id="password"
+        name="password"
         placeholder="Password"
         autocomplete="current-password"
         required
@@ -100,10 +108,9 @@
       <a href="./register.html">Register here</a>
     </p>
 
-  </div>
+  </main>
 
   <script type="module">
-
     import {
       signInWithEmailAndPassword,
       signOut
@@ -121,8 +128,9 @@
     const button = document.getElementById("loginButton");
 
     form.addEventListener("submit", async (event) => {
-
       event.preventDefault();
+
+      if (button.disabled) return;
 
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
@@ -132,83 +140,72 @@
       message.textContent = "";
       message.style.color = "red";
 
-      try {
+      let signedIn = false;
 
-        // Sign in with Firebase Authentication
+      try {
         const result = await signInWithEmailAndPassword(
           auth,
           email,
           password
         );
 
+        signedIn = true;
+
         const user = result.user;
 
-        // Get school registration record
         const schoolRef = doc(db, "schools", user.uid);
         const schoolSnap = await getDoc(schoolRef);
 
         if (!schoolSnap.exists()) {
-
-          await signOut(auth);
-
-          throw new Error(
-            "School registration record not found."
-          );
-
+          throw new Error("School registration record not found.");
         }
 
         const school = schoolSnap.data();
 
-        // Check school account status
-        if (
-          school.status !== "pending" &&
-          school.status !== "active"
-        ) {
-
-          await signOut(auth);
-
+        if (school.status !== "active") {
           throw new Error(
-            "Your school account is not approved."
+            school.status === "pending"
+              ? "Your school account is waiting for approval."
+              : "Your school account is not approved."
           );
-
         }
 
-        // Login successful
-        window.location.href = "./index.html";
+        window.location.replace("./index.html");
 
       } catch (error) {
-
         console.error("Login error:", error);
 
+        if (signedIn) {
+          try {
+            await signOut(auth);
+          } catch (signOutError) {
+            console.error("Sign out error:", signOutError);
+          }
+        }
+
         if (error.code === "auth/invalid-credential") {
-
-          message.textContent =
-            "Incorrect email or password.";
-
+          message.textContent = "Incorrect email or password.";
         } else if (error.code === "auth/too-many-requests") {
-
-          message.textContent =
-            "Too many attempts. Please try again later.";
-
+          message.textContent = "Too many attempts. Please try again later.";
         } else if (error.code === "auth/network-request-failed") {
-
           message.textContent =
             "Network error. Please check your internet connection.";
-
+        } else if (error.message === "School registration record not found.") {
+          message.textContent = error.message;
+        } else if (
+          error.message === "Your school account is waiting for approval." ||
+          error.message === "Your school account is not approved."
+        ) {
+          message.textContent = error.message;
         } else {
-
           message.textContent =
             "Login failed. Please check your details and try again.";
-
         }
 
         button.disabled = false;
         button.textContent = "Login";
-
       }
-
     });
-
   </script>
 
 </body>
