@@ -13,6 +13,10 @@ import {
 
 import { db, auth } from "./firebase.js";
 
+/* =========================================
+   ALLOWED COLLECTIONS
+========================================= */
+
 const allowedCollections = [
   "students",
   "teachers",
@@ -25,7 +29,20 @@ const allowedCollections = [
   "performanceAreas"
 ];
 
-// Get the current school's collection
+/* =========================================
+   VALIDATE COLLECTION NAME
+========================================= */
+
+function validateCollectionName(name) {
+  if (!allowedCollections.includes(name)) {
+    throw new Error("Invalid collection name.");
+  }
+}
+
+/* =========================================
+   GET CURRENT SCHOOL COLLECTION
+========================================= */
+
 function getSchoolCollection(name) {
   const user = auth.currentUser;
 
@@ -33,43 +50,71 @@ function getSchoolCollection(name) {
     throw new Error("Please login first.");
   }
 
-  if (!allowedCollections.includes(name)) {
-    throw new Error("Invalid collection name.");
-  }
+  validateCollectionName(name);
 
-  return collection(db, "schools", user.uid, name);
+  return collection(
+    db,
+    "schools",
+    user.uid,
+    name
+  );
 }
 
-// Get a document from the current school's collection
+/* =========================================
+   GET SCHOOL DOCUMENT
+========================================= */
+
 function getSchoolDocument(name, id) {
-  const user = auth.currentUser;
-
-  if (!user) {
-    throw new Error("Please login first.");
+  if (typeof id !== "string" || !id.trim()) {
+    throw new Error("A valid document ID is required.");
   }
 
-  if (!allowedCollections.includes(name)) {
-    throw new Error("Invalid collection name.");
-  }
-
-  if (!id) {
-    throw new Error("Document ID is required.");
-  }
-
-  return doc(db, "schools", user.uid, name, id);
+  return doc(
+    getSchoolCollection(name),
+    id
+  );
 }
 
-// Add a new record
+/* =========================================
+   VALIDATE RECORD DATA
+========================================= */
+
+function validateRecordData(data) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  ) {
+    throw new Error("Invalid record data.");
+  }
+}
+
+/* =========================================
+   ADD NEW RECORD
+========================================= */
+
 export async function addRecord(name, data) {
-  return await addDoc(getSchoolCollection(name), {
+  validateRecordData(data);
+
+  const record = {
     ...data,
     createdAt: serverTimestamp()
-  });
+  };
+
+  return await addDoc(
+    getSchoolCollection(name),
+    record
+  );
 }
 
-// Get all records
+/* =========================================
+   GET ALL RECORDS
+========================================= */
+
 export async function getRecords(name) {
-  const snapshot = await getDocs(getSchoolCollection(name));
+  const snapshot = await getDocs(
+    getSchoolCollection(name)
+  );
 
   return snapshot.docs.map(item => ({
     ...item.data(),
@@ -77,23 +122,38 @@ export async function getRecords(name) {
   }));
 }
 
-// Update an existing record
+/* =========================================
+   UPDATE EXISTING RECORD
+========================================= */
+
 export async function updateRecord(name, id, data) {
+  validateRecordData(data);
+
   return await updateDoc(
     getSchoolDocument(name, id),
     data
   );
 }
 
-// Delete a record
+/* =========================================
+   DELETE RECORD
+========================================= */
+
 export async function deleteRecord(name, id) {
   return await deleteDoc(
     getSchoolDocument(name, id)
   );
 }
 
-// Find records by a specific field
+/* =========================================
+   FIND RECORDS BY FIELD
+========================================= */
+
 export async function findRecords(name, field, value) {
+  if (typeof field !== "string" || !field.trim()) {
+    throw new Error("A valid field name is required.");
+  }
+
   const q = query(
     getSchoolCollection(name),
     where(field, "==", value)
