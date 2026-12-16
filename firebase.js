@@ -1,9 +1,17 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+/* =========================================
+   FIREBASE CONFIGURATION
+   School Management System
+========================================= */
+
 const firebaseConfig = {
-  apiKey: "AIzaSyDeNZfK7CgCr2i0da0LH_LHCrofkbwEMG0",
+  apiKey: "AIzaSyDeNZfK7CgCr2i0da0LH_LHCrofkbwEM0",
   authDomain: "school-management-51c8b.firebaseapp.com",
   projectId: "school-management-51c8b",
   storageBucket: "school-management-51c8b.firebasestorage.app",
@@ -11,6 +19,22 @@ const firebaseConfig = {
   appId: "1:746331086396:web:4c439362aff9a988812d39"
 };
 
-const app = initializeApp(firebaseConfig);
+/* =========================================
+   INITIALIZE FIREBASE
+========================================= */
+
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
+
+/* =========================================
+   FIREBASE AUTHENTICATION
+========================================= */
+
 export const auth = getAuth(app);
+
+/* =========================================
+   FIRESTORE DATABASE
+========================================= */
+
 export const db = getFirestore(app);
