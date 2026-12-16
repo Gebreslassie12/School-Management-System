@@ -4415,25 +4415,20 @@ Object.assign(window, {
 });
 
 
+
 // RESTORE AUTHENTICATION STATE
 
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
 
+  if (!user) {
+    window.location.replace("./login.html");
+    return;
+  }
+
   const content = document.getElementById("content");
 
-  if (user && content) {
+  if (content) {
     showPage("dashboard");
-  } else if (!user && content) {
-    content.innerHTML = `
-      <section class="card"
-        style="max-width:600px;margin:30px auto;padding:24px;text-align:center;">
-        <h2>Sign-in required</h2>
-        <p>
-          Please sign in with your school account to use the
-          School Management System.
-        </p>
-      </section>
-    `;
   }
 });
