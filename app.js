@@ -694,15 +694,16 @@ function cancelStudentEdit() {
   if ($("#studentMessage")) $("#studentMessage").textContent = "";
 }
 
+
 async function addStudent() {
   const name = $("#studentName")?.value.trim() || "";
-  const code = $("#studentId")?.value.trim() || "";
+  const codeField = $("#studentId");
   const className = $("#studentClass")?.value || "";
   const ageValue = $("#studentAge")?.value || "";
   const sex = $("#studentSex")?.value || "";
   const message = $("#studentMessage");
 
-  if (!name || !code || !className || !ageValue || !sex) {
+  if (!name || !className || !ageValue || !sex) {
     if (message) {
       message.textContent = "Please complete all student fields.";
     }
@@ -710,23 +711,20 @@ async function addStudent() {
   }
 
   try {
-    // Check whether this Student ID already exists
     const students = await getRecords("students");
 
-    const duplicate = students.some(student =>
-      String(student.code || "").trim().toLowerCase() ===
-      code.toLowerCase()
-    );
+    // Generate the next Student ID
+    const prefix = "001/2019";
+    const existingNumbers = students
+      .map(student => {
+        const match = String(student.code || "").match(/^(\d+)\/2019$/);
+        return match ? Number(match[1]) : 0;
+      });
 
-    if (duplicate) {
-      if (message) {
-        message.textContent =
-          "This Student ID already exists. Please use a different ID.";
-      }
-      return;
-    }
+    const nextNumber = Math.max(0, ...existingNumbers) + 1;
+    const code = String(nextNumber).padStart(3, "0") + "/2019";
 
-    // Register student if ID is unique
+    // Register student
     await addRecord("students", {
       name,
       code,
@@ -736,7 +734,8 @@ async function addStudent() {
     });
 
     if (message) {
-      message.textContent = "Student registered successfully.";
+      message.textContent =
+        "Student registered successfully. Student ID: " + code;
     }
 
     ["#studentName", "#studentId", "#studentAge"].forEach(id => {
@@ -758,7 +757,6 @@ async function addStudent() {
     }
   }
 }
-
 
 async function loadStudentClasses() {
   const select = $("#studentClass");
@@ -790,43 +788,40 @@ async function loadStudentClasses() {
 }
 
 
+
 async function addTeacher() {
   const name = $("#teacherName")?.value.trim() || "";
-  const code = $("#teacherId")?.value.trim() || "";
   const message = $("#teacherMessage");
 
-  if (!name || !code) {
+  if (!name) {
     if (message) {
-      message.textContent = "Please enter teacher name and ID.";
+      message.textContent = "Please enter teacher name.";
     }
     return;
   }
 
   try {
-    // Check whether this Teacher ID already exists
+    // Get existing teachers
     const teachers = await getRecords("teachers");
 
-    const duplicate = teachers.some(teacher =>
-      String(teacher.code || "").trim().toLowerCase() ===
-      code.toLowerCase()
-    );
+    // Generate the next Teacher ID
+    const existingNumbers = teachers.map(teacher => {
+      const match = String(teacher.code || "").match(/^(\d+)\/2019$/);
+      return match ? Number(match[1]) : 0;
+    });
 
-    if (duplicate) {
-      if (message) {
-        message.textContent =
-          "This Teacher ID already exists. Please use a different ID.";
-      }
-      return;
-    }
+    const nextNumber = Math.max(0, ...existingNumbers) + 1;
+    const code = String(nextNumber).padStart(3, "0") + "/2019";
 
-    // Register teacher if ID is unique
+    // Register teacher
     await addRecord("teachers", {
       name,
       code
     });
 
     if (message) {
-      message.textContent = "Teacher registered successfully.";
+      message.textContent =
+        "Teacher registered successfully. Teacher ID: " + code;
     }
 
     $("#teacherName").value = "";
@@ -843,7 +838,6 @@ async function addTeacher() {
     }
   }
 }
-
 
 async function editTeacher(id) {
   try {
