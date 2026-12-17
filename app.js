@@ -2,6 +2,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/f
 import { auth } from "./firebase.js";
 import {
   addRecord,
+  addRecordWithAutoId,
   getRecords,
   updateRecord,
   deleteRecord
@@ -695,9 +696,9 @@ function cancelStudentEdit() {
 }
 
 
+
 async function addStudent() {
   const name = $("#studentName")?.value.trim() || "";
-  const codeField = $("#studentId");
   const className = $("#studentClass")?.value || "";
   const ageValue = $("#studentAge")?.value || "";
   const sex = $("#studentSex")?.value || "";
@@ -711,27 +712,15 @@ async function addStudent() {
   }
 
   try {
-    const students = await getRecords("students");
-
-    // Generate the next Student ID
-    const prefix = "001/2019";
-    const existingNumbers = students
-      .map(student => {
-        const match = String(student.code || "").match(/^(\d+)\/2019$/);
-        return match ? Number(match[1]) : 0;
-      });
-
-    const nextNumber = Math.max(0, ...existingNumbers) + 1;
-    const code = String(nextNumber).padStart(3, "0") + "/2019";
-
-    // Register student
-    await addRecord("students", {
+    // Generate and save a unique Ethiopian-calendar Student ID
+    const result = await addRecordWithAutoId("students", {
       name,
-      code,
       className,
       age: Number(ageValue),
       sex
     });
+
+    const code = result.code;
 
     if (message) {
       message.textContent =
@@ -789,6 +778,7 @@ async function loadStudentClasses() {
 
 
 
+
 async function addTeacher() {
   const name = $("#teacherName")?.value.trim() || "";
   const message = $("#teacherMessage");
@@ -801,31 +791,20 @@ async function addTeacher() {
   }
 
   try {
-    // Get existing teachers
-    const teachers = await getRecords("teachers");
-
-    // Generate the next Teacher ID
-    const existingNumbers = teachers.map(teacher => {
-      const match = String(teacher.code || "").match(/^(\d+)\/2019$/);
-      return match ? Number(match[1]) : 0;
+    // Generate and save a unique Ethiopian-calendar Teacher ID
+    const result = await addRecordWithAutoId("teachers", {
+      name
     });
 
-    const nextNumber = Math.max(0, ...existingNumbers) + 1;
-    const code = String(nextNumber).padStart(3, "0") + "/2019";
-
-    // Register teacher
-    await addRecord("teachers", {
-      name,
-      code
-    });
+    const code = result.code;
 
     if (message) {
       message.textContent =
         "Teacher registered successfully. Teacher ID: " + code;
     }
 
-    $("#teacherName").value = "";
-    $("#teacherId").value = "";
+    if ($("#teacherName")) $("#teacherName").value = "";
+    if ($("#teacherId")) $("#teacherId").value = "";
 
     await loadTeachers();
     await loadDashboard();
