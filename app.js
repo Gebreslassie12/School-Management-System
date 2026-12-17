@@ -2806,7 +2806,7 @@ async function loadMarkListStudents() {
     }
 
     body.innerHTML = classStudents.map((student, index) => `
-      <tr data-student-id="${escapeHTML(student.id || "")}">
+      <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
         <td>${index + 1}</td>
         <td>${escapeHTML(student.name || "")}</td>
         <td>${escapeHTML(student.code || "")}</td>
