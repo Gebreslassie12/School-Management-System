@@ -11,6 +11,9 @@ import {
   serverTimestamp,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import { db, auth } from "./firebase.js";
+
 /* =========================================
    ALLOWED COLLECTIONS
 ========================================= */
@@ -85,6 +88,122 @@ function validateRecordData(data) {
   ) {
     throw new Error("Invalid record data.");
   }
+}
+
+/* =========================================
+   GET ETHIOPIAN CALENDAR YEAR
+   Ethiopian New Year: Meskerem 1
+========================================= */
+
+function getEthiopianYear() {
+  const formatter = new Intl.DateTimeFormat(
+    "en-US-u-ca-ethiopic",
+    { year: "numeric" }
+  );
+
+  const parts = formatter.formatToParts(new Date());
+
+  const yearPart = parts.find(
+    part => part.type === "year"
+  );
+
+  if (!yearPart) {
+    throw new Error("Unable to determine Ethiopian calendar year.");
+  }
+
+  return Number(yearPart.value);
+}
+
+/* =========================================
+   ADD RECORD WITH AUTOMATIC ID
+   Separate counters for students and teachers
+========================================= */
+
+export async function addRecordWithAutoId(
+  name,
+  data,
+  idField = "code"
+) {
+  validateRecordData(data);
+
+  if (name !== "students" && name !== "teachers") {
+    throw new Error("Automatic ID is only for students and teachers.");
+  }
+
+  if (idField !== "code") {
+    throw new Error("Invalid automatic ID field.");
+  }
+
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please login first.");
+  }
+
+  const year = getEthiopianYear();
+
+  const recordsRef = getSchoolCollection(name);
+
+  const counterRef = doc(
+    db,
+    "schools",
+    user.uid,
+    "idCounters",
+    `${name}-${year}`
+  );
+
+  return await runTransaction(db, async transaction => {
+
+    const counterSnapshot = await transaction.get(counterRef);
+
+    const recordsSnapshot = await transaction.get(recordsRef);
+
+    let highestNumber = counterSnapshot.exists()
+      ? Number(counterSnapshot.data().lastNumber) || 0
+      : 0;
+
+    const pattern = new RegExp(`^(\\d+)\\/${year}$`);
+
+    recordsSnapshot.docs.forEach(item => {
+      const record = item.data();
+      const existingCode = String(record.code || "").trim();
+
+      const match = existingCode.match(pattern);
+
+      if (match) {
+        highestNumber = Math.max(
+          highestNumber,
+          Number(match[1])
+        );
+      }
+    });
+
+    const nextNumber = highestNumber + 1;
+
+    const generatedId =
+      String(nextNumber).padStart(3, "0") +
+      "/" +
+      year;
+
+    const newRecordRef = doc(recordsRef);
+
+    transaction.set(newRecordRef, {
+      ...data,
+      [idField]: generatedId,
+      createdAt: serverTimestamp()
+    });
+
+    transaction.set(counterRef, {
+      lastNumber: nextNumber,
+      year: year,
+      updatedAt: serverTimestamp()
+    });
+
+    return {
+      id: newRecordRef.id,
+      code: generatedId
+    };
+  });
 }
 
 /* =========================================
