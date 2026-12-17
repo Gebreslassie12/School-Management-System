@@ -11,7 +11,7 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebas
 ========================================= */
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDeNZfK7CgCr2i0da0LH_LHCrofkbwEM0",
+  apiKey: "AIzaSyDRImBTZaScRX3wkCjMmwi_oRAhvQjMJSA",
   authDomain: "school-management-51c8b.firebaseapp.com",
   projectId: "school-management-51c8b",
   storageBucket: "school-management-51c8b.firebasestorage.app",
