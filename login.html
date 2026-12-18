@@ -286,9 +286,10 @@
           message.textContent = error.message;
 
         } else {
-          message.textContent =
-            "Login failed. Please check your details and try again.";
-        }
+  message.textContent =
+    "Error: " + (error.code || "unknown") +
+    " - " + error.message;
+}
 
         button.disabled = false;
         button.textContent = "Login";
