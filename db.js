@@ -152,12 +152,11 @@ export async function addRecordWithAutoId(
     `${name}-${year}`
   );
 
-  return await runTransaction(db, async transaction => {
+  const recordsSnapshot = await getDocs(recordsRef);
 
-    const counterSnapshot = await transaction.get(counterRef);
+return await runTransaction(db, async transaction => {
 
-    const recordsSnapshot = await transaction.get(recordsRef);
-
+  const counterSnapshot = await transaction.get(counterRef);
     let highestNumber = counterSnapshot.exists()
       ? Number(counterSnapshot.data().lastNumber) || 0
       : 0;
