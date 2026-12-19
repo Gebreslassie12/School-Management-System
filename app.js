@@ -16,6 +16,7 @@ let resultSaving = false;
 let editingPerformanceId = null;
 let editingResultId = null;
 let editingMarkListId = null;
+let editingAttendanceId = null;
 let markListSaving = false;
 let performanceAreas = [
   "Student Progress",
@@ -1949,6 +1950,7 @@ async function loadAttendanceNames() {
     select.innerHTML = `<option value="">Could not load names.</option>`;
   }
 }
+
 async function saveAttendance() {
   if (attendanceSaving) return;
 
@@ -1964,6 +1966,7 @@ async function saveAttendance() {
 
   const message = $("#attendanceMessage");
   const button = $("#saveAttendanceButton");
+  const isEditing = editingAttendanceId !== null;
 
   if (!type || !["students", "teachers"].includes(type)) {
     if (message) message.textContent = "Please select a valid person type.";
@@ -1986,15 +1989,17 @@ async function saveAttendance() {
   }
 
   attendanceSaving = true;
+
   if (button) {
     button.disabled = true;
-    button.textContent = "Saving...";
+    button.textContent = isEditing ? "Updating..." : "Saving...";
   }
 
   try {
     const existing = await getRecords("attendance");
 
     const duplicate = existing.find(record =>
+      String(record.id) !== String(editingAttendanceId) &&
       String(record.personId) === String(personId) &&
       String(record.personType) === String(type) &&
       String(record.date) === String(date)
@@ -2002,24 +2007,35 @@ async function saveAttendance() {
 
     if (duplicate) {
       if (message) {
-        message.textContent = "Attendance for this person on this date already exists.";
+        message.textContent =
+          "Attendance for this person on this date already exists.";
       }
       return;
     }
 
-    await addRecord("attendance", {
+    const attendanceData = {
       personId,
       name: personName,
       code: personCode,
       personType: type,
       date,
       status
-    });
+    };
 
-    if (message) message.textContent = "Attendance saved successfully!";
+    if (isEditing) {
+      await updateRecord("attendance", editingAttendanceId, attendanceData);
+      if (message) message.textContent = "Attendance updated successfully!";
+      editingAttendanceId = null;
+    } else {
+      await addRecord("attendance", attendanceData);
+      if (message) message.textContent = "Attendance saved successfully!";
+    }
 
     await loadAttendanceRecords();
+
     if (personSelect) personSelect.value = "";
+    if ($("#attendanceDate")) $("#attendanceDate").value = "";
+    if ($("#attendanceStatus")) $("#attendanceStatus").value = "";
 
   } catch (error) {
     console.error(error);
@@ -2027,12 +2043,56 @@ async function saveAttendance() {
 
   } finally {
     attendanceSaving = false;
+
     if (button) {
       button.disabled = false;
       button.textContent = "Save Attendance";
     }
   }
 }
+
+
+async function editAttendance(id) {
+  try {
+    const records = await getRecords("attendance");
+
+    const record = records.find(item =>
+      String(item.id) === String(id)
+    );
+
+    if (!record) {
+      alert("Attendance record not found.");
+      return;
+    }
+
+    editingAttendanceId = id;
+
+    $("#attendanceType").value = record.personType || "students";
+
+    await loadAttendanceNames();
+
+    $("#attendancePerson").value = record.personId || "";
+    $("#attendanceDate").value = record.date || "";
+    $("#attendanceStatus").value = record.status || "";
+
+    const button = $("#saveAttendanceButton");
+    if (button) button.textContent = "Update Attendance";
+
+    const message = $("#attendanceMessage");
+    if (message) {
+      message.textContent = "Editing attendance record...";
+    }
+
+    document.getElementById("attendanceType")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to edit attendance: " + error.message);
+  }
+}
+
+
 
 async function loadAttendanceRecords() {
   const element = $("#attendanceList");
@@ -2044,7 +2104,7 @@ async function loadAttendanceRecords() {
     const records = await getRecords("attendance");
 
     if (!records.length) {
-    element.innerHTML = "<p>No attendance records found.</p>";
+      element.innerHTML = "<p>No attendance records found.</p>";
       return;
     }
 
@@ -2053,19 +2113,26 @@ async function loadAttendanceRecords() {
     );
 
     element.innerHTML = `
-    <h3>Attendance Records</h3>
-     
+      <h3>Attendance Records</h3>
+
       ${records.map(record => `
         <div class="panel">
           <strong>${escapeHTML(record.name || "")}</strong>
+
           <p>
             ${escapeHTML(
               record.personType === "teachers" ? "Teacher" : "Student"
             )}
             ${record.code ? " — " + escapeHTML(record.code) : ""}
           </p>
+
           <p>Date: ${escapeHTML(record.date || "")}</p>
           <p>Status: ${escapeHTML(record.status || "")}</p>
+
+          <button onclick="editAttendance('${escapeHTML(record.id)}')">
+            Edit
+          </button>
+
           <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">
             Delete
           </button>
@@ -4353,6 +4420,7 @@ Object.assign(window, {
   loadAttendanceNames,
   saveAttendance,
   loadAttendanceRecords,
+  editAttendance,
 
   loadExamClasses,
   saveExam,
