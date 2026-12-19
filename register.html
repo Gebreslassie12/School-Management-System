@@ -296,12 +296,13 @@
           message.textContent =
             "Registration could not save school information. Please contact the administrator if the problem continues.";
 
-        } else {
+       } else {
 
-          message.textContent =
-            "Registration failed. Please check your information and try again.";
+  message.textContent =
+    "Error: " + (error.code || "unknown") +
+    " - " + error.message;
 
-        }
+}
 
         message.style.color = "red";
 
