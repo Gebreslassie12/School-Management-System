@@ -211,33 +211,81 @@ teachers: `
       <div id="performanceList">Loading...</div>
     </div>
   `,
-  attendance: `
-    <h2>Attendance</h2>
-    <div class="panel">
-      <h3>Record Attendance</h3>
-      <label>Attendance for</label>
-      <select id="attendanceType" onchange="loadAttendanceNames()">
-        <option value="students">Students</option>
-        <option value="teachers">Teachers</option>
-      </select>
-      <label>Name</label>
-      <select id="attendancePerson">
-        <option value="">Loading names...</option>
-      </select>
-      <label>Date</label>
-      <input type="date" id="attendanceDate">
-      <label>Status</label>
-      <select id="attendanceStatus">
-        <option value="Present">Present</option>
-        <option value="Absent">Absent</option>
-        <option value="Late">Late</option>
-      </select>
-      <button id="saveAttendanceButton" onclick="saveAttendance()">Save Attendance</button>
-      <p id="attendanceMessage"></p>
-      <div id="attendanceList"></div>
-    </div>
-  `,
+attendance: `
+  <h2>Attendance</h2>
 
+  <div class="panel">
+    <h3>Class Attendance</h3>
+
+    <label>Select Class</label>
+    <select id="classAttendanceClass"
+      onchange="loadClassAttendanceStudents()">
+      <option value="">Loading classes...</option>
+    </select>
+
+    <label>Attendance Date</label>
+    <input type="date" id="classAttendanceDate">
+
+    <button type="button" onclick="loadClassAttendanceStudents()">
+      Load Students
+    </button>
+
+    <div style="overflow-x:auto; margin-top:15px;">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Student Name</th>
+            <th>Student ID</th>
+            <th>Attendance Status</th>
+          </tr>
+        </thead>
+        <tbody id="classAttendanceBody">
+          <tr><td colspan="4">Select a class first.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button type="button" id="saveClassAttendanceButton"
+      onclick="saveClassAttendance()">
+      Save Class Attendance
+    </button>
+
+    <p id="classAttendanceMessage"></p>
+  </div>
+
+  <div class="panel">
+    <h3>Individual Attendance</h3>
+
+    <label>Attendance for</label>
+    <select id="attendanceType" onchange="loadAttendanceNames()">
+      <option value="students">Students</option>
+      <option value="teachers">Teachers</option>
+    </select>
+
+    <label>Name</label>
+    <select id="attendancePerson">
+      <option value="">Loading names...</option>
+    </select>
+
+    <label>Date</label>
+    <input type="date" id="attendanceDate">
+
+    <label>Status</label>
+    <select id="attendanceStatus">
+      <option value="Present">Present</option>
+      <option value="Absent">Absent</option>
+      <option value="Late">Late</option>
+    </select>
+
+    <button id="saveAttendanceButton" onclick="saveAttendance()">
+      Save Attendance
+    </button>
+
+    <p id="attendanceMessage"></p>
+    <div id="attendanceList"></div>
+  </div>
+`,
   
 
   results: `
@@ -2145,6 +2193,52 @@ async function loadAttendanceRecords() {
   }
 }
 
+async function loadClassAttendanceRecords() {
+  const element = $("#classAttendanceRecords");
+  if (!element) return;
+
+  element.textContent = "Loading class attendance...";
+
+  try {
+    const records = await getRecords("attendance");
+
+    const classRecords = records
+      .filter(record => record.recordType === "class")
+      .sort((a, b) =>
+        String(b.date || "").localeCompare(String(a.date || ""))
+      );
+
+    if (!classRecords.length) {
+      element.innerHTML = "<p>No class attendance records found.</p>";
+      return;
+    }
+
+    element.innerHTML = `
+      <h3>Class Attendance Records</h3>
+
+      ${classRecords.map(record => `
+        <div class="panel">
+          <strong>${escapeHTML(record.name || "")}</strong>
+          <p>Class: ${escapeHTML(record.className || "")}</p>
+          <p>ID: ${escapeHTML(record.code || "")}</p>
+          <p>Date: ${escapeHTML(record.date || "")}</p>
+          <p>Status: ${escapeHTML(record.status || "")}</p>
+
+          <button onclick="editClassAttendance('${escapeHTML(record.id)}')">
+            Edit
+          </button>
+
+          <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">
+            Delete
+          </button>
+        </div>
+      `).join("")}
+    `;
+  } catch (error) {
+    console.error(error);
+    element.textContent = "Unable to load class attendance records.";
+  }
+}
 
 /* EXAMS & RESULTS */
 
@@ -2808,7 +2902,29 @@ console.log("Mark List Class dropdown:", select);
   }
 }
 
+async function loadClassAttendanceClasses() {
+  const select = $("#classAttendanceClass");
+  if (!select) return;
 
+  try {
+    const classes = await getRecords("classes");
+
+    select.innerHTML = `
+      <option value="">Select Class</option>
+      ${classes.map(item => `
+        <option value="${escapeHTML(item.name || "")}">
+          ${escapeHTML(item.name || "")}
+        </option>
+      `).join("")}
+    `;
+
+  } catch (error) {
+    console.error(error);
+    select.innerHTML = `
+      <option value="">Unable to load classes</option>
+    `;
+  }
+}
 
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
