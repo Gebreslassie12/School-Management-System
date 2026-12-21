@@ -2481,7 +2481,8 @@ async function loadExamOptions() {
       <option value="${escapeHTML(exam.id)}">
         ${escapeHTML(exam.name || "")} -
         ${escapeHTML(exam.className || "")} -
-        ${escapeHTML(exam.subject || "")}
+        ${escapeHTML(exam.subject || "")} -
+        ${escapeHTML(exam.date || "No date")}
       </option>
     `).join("");
 
@@ -2492,6 +2493,7 @@ async function loadExamOptions() {
 
     if (filterSelect) {
       const previousValue = filterSelect.value;
+
       filterSelect.innerHTML =
         `<option value="">All examinations</option>${options}`;
 
@@ -2514,7 +2516,6 @@ async function loadExamOptions() {
     }
   }
 }
-
 /* Load saved examinations */
 
 async function loadExams() {
