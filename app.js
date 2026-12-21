@@ -2413,7 +2413,25 @@ async function saveExam() {
     button.textContent = "Saving...";
   }
 
-  try {
+   try {
+    const existingExams = await getRecords("exams");
+
+    const duplicateExam = existingExams.some(exam =>
+      String(exam.name || "").trim().toLowerCase() === name.toLowerCase() &&
+      String(exam.className || "").trim().toLowerCase() === className.trim().toLowerCase() &&
+      String(exam.subject || "").trim().toLowerCase() === subject.toLowerCase() &&
+      String(exam.semester || "").trim().toLowerCase() === semester.trim().toLowerCase() &&
+      String(exam.date || "") === date &&
+      Number(exam.totalMarks) === totalMarks
+    );
+
+    if (duplicateExam) {
+      if (message) {
+        message.textContent = "This examination already exists. Duplicate examination is not allowed.";
+      }
+      return;
+    }
+
     await addRecord("exams", {
       name,
       className,
