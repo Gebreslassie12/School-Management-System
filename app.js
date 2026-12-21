@@ -253,8 +253,9 @@ attendance: `
 
     <p id="classAttendanceMessage"></p>
 <div id="classAttendanceRecords"></div>
-  <div class="panel">
-    <h3>Individual Attendance</h3>
+
+<div class="panel">
+  <h3>Individual Attendance</h3>
 
     <label>Attendance for</label>
     <select id="attendanceType" onchange="loadAttendanceNames()">
