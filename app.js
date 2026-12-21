@@ -3426,10 +3426,10 @@ async function saveMarkList() {
     const finalExam = getMark("finalExam");
     const total = ca + finalExam;
 
-   return {
-  studentId: row.dataset.studentId,
-  name: row.cells[1].textContent.trim(),
-  code: row.cells[2].textContent.trim(),
+    return {
+      studentId: row.dataset.studentId,
+      name: row.cells[1].textContent.trim(),
+      code: row.cells[2].textContent.trim(),
       test1: getMark("test1"),
       test2: getMark("test2"),
       test3: getMark("test3"),
@@ -3459,12 +3459,26 @@ async function saveMarkList() {
   markListSaving = true;
 
   try {
-    if (editingMarkListId) {
-      await updateRecord("markLists", editingMarkListId, data);
-      alert("Mark list updated successfully.");
-    } else {
+    const savedLists = await getRecords("markLists");
+
+    if (!editingMarkListId) {
+      const duplicate = savedLists.some(list =>
+        String(list.className || "").trim().toLowerCase() === className.trim().toLowerCase() &&
+        String(list.subject || "").trim().toLowerCase() === subject.toLowerCase() &&
+        String(list.period || "").trim().toLowerCase() === period.toLowerCase()
+      );
+
+      if (duplicate) {
+        alert("This mark list already exists. Please select the saved mark list and use Edit to update it.");
+        return;
+      }
+
       await addRecord("markLists", data);
       alert("Mark list saved successfully.");
+
+    } else {
+      await updateRecord("markLists", editingMarkListId, data);
+      alert("Mark list updated successfully.");
     }
 
     editingMarkListId = null;
