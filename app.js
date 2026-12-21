@@ -252,8 +252,7 @@ attendance: `
     </button>
 
     <p id="classAttendanceMessage"></p>
-  </div>
-
+<div id="classAttendanceRecords"></div>
   <div class="panel">
     <h3>Individual Attendance</h3>
 
@@ -501,6 +500,7 @@ function getLocalDate() {
   const day = String(now.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
 function showPage(page, button) {
   if (!pages[page]) return;
 
@@ -512,15 +512,30 @@ function showPage(page, button) {
 
   if (button) button.classList.add("active");
 
-  if (page === "students") { loadStudents(); loadStudentClasses(); }
+  if (page === "students") {
+    loadStudents();
+    loadStudentClasses();
+  }
+
   if (page === "teachers") loadTeachers();
   if (page === "classes") loadClasses();
   if (page === "dashboard") loadDashboard();
 
   if (page === "attendance") {
-    $("#attendanceDate").value = getLocalDate();
+    const attendanceDate = $("#attendanceDate");
+    if (attendanceDate) {
+      attendanceDate.value = getLocalDate();
+    }
+
+    const classAttendanceDate = $("#classAttendanceDate");
+    if (classAttendanceDate) {
+      classAttendanceDate.value = getLocalDate();
+    }
+
     loadAttendanceNames();
     loadAttendanceRecords();
+    loadClassAttendanceClasses();
+    loadClassAttendanceRecords();
   }
 
   if (page === "performance") {
@@ -532,19 +547,20 @@ function showPage(page, button) {
   }
 
   if (page === "results") {
-  $("#examDate").value = getLocalDate();
-  loadExamClasses();
-  loadExams();
-  loadExamOptions();
-  loadResults();
+    $("#examDate").value = getLocalDate();
+    loadExamClasses();
+    loadExams();
+    loadExamOptions();
+    loadResults();
+    loadMarkListClasses();
+    loadSavedMarkLists();
+  }
 
-  loadMarkListClasses();
-  loadSavedMarkLists();
-}
-    if (page === "reports") {
+  if (page === "reports") {
     changeReportType();
   }
 }
+
 
 /* STUDENTS, TEACHERS AND CLASSES */
 
@@ -2151,19 +2167,24 @@ async function loadAttendanceRecords() {
   try {
     const records = await getRecords("attendance");
 
-    if (!records.length) {
-      element.innerHTML = "<p>No attendance records found.</p>";
+    // Show only individual attendance records
+    const individualRecords = records.filter(record =>
+      record.recordType !== "class"
+    );
+
+    if (!individualRecords.length) {
+      element.innerHTML = "<p>No individual attendance records found.</p>";
       return;
     }
 
-    records.sort((a, b) =>
+    individualRecords.sort((a, b) =>
       String(b.date || "").localeCompare(String(a.date || ""))
     );
 
     element.innerHTML = `
-      <h3>Attendance Records</h3>
+      <h3>Individual Attendance Records</h3>
 
-      ${records.map(record => `
+      ${individualRecords.map(record => `
         <div class="panel">
           <strong>${escapeHTML(record.name || "")}</strong>
 
@@ -2192,7 +2213,6 @@ async function loadAttendanceRecords() {
     element.textContent = "Unable to load attendance records.";
   }
 }
-
 async function loadClassAttendanceRecords() {
   const element = $("#classAttendanceRecords");
   if (!element) return;
@@ -2240,6 +2260,56 @@ async function loadClassAttendanceRecords() {
   }
 }
 
+async function editClassAttendance(id) {
+  try {
+    const records = await getRecords("attendance");
+
+    const record = records.find(item =>
+      String(item.id) === String(id) &&
+      item.recordType === "class"
+    );
+
+    if (!record) {
+      alert("Class attendance record not found.");
+      return;
+    }
+
+    await loadClassAttendanceClasses();
+
+    $("#classAttendanceClass").value = record.className || "";
+    $("#classAttendanceDate").value = record.date || "";
+
+    await loadClassAttendanceStudents();
+
+    const rows = $("#classAttendanceBody")
+      ?.querySelectorAll("tr[data-student-id]") || [];
+
+    rows.forEach(row => {
+      if (String(row.dataset.studentId) === String(record.personId)) {
+        const statusSelect = row.querySelector(".class-attendance-status");
+
+        if (statusSelect) {
+          statusSelect.value = record.status || "Present";
+        }
+      }
+    });
+
+    const message = $("#classAttendanceMessage");
+
+    if (message) {
+      message.textContent =
+        `Editing attendance for ${record.name || "student"}.`;
+    }
+
+    $("#classAttendanceBody")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+
+  } catch (error) {
+    console.error(error);
+    alert("Unable to edit class attendance: " + error.message);
+  }
+}
+  
 /* EXAMS & RESULTS */
 
 /* Load registered classes into the exam form */
@@ -2926,6 +2996,168 @@ async function loadClassAttendanceClasses() {
   }
 }
 
+async function loadClassAttendanceStudents() {
+  const className = $("#classAttendanceClass")?.value;
+  const date = $("#classAttendanceDate")?.value;
+  const body = $("#classAttendanceBody");
+  const message = $("#classAttendanceMessage");
+
+  if (!body) return;
+
+  if (!className || !date) {
+    body.innerHTML = `
+      <tr><td colspan="4">Select a class and date first.</td></tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = `
+    <tr><td colspan="4">Loading students...</td></tr>
+  `;
+
+  try {
+    const students = await getRecords("students");
+    const attendanceRecords = await getRecords("attendance");
+
+    const classStudents = students.filter(student =>
+      String(student.className || "").trim().toLowerCase() ===
+      className.trim().toLowerCase()
+    );
+
+    if (!classStudents.length) {
+      body.innerHTML = `
+        <tr><td colspan="4">No students found in this class.</td></tr>
+      `;
+      return;
+    }
+
+    body.innerHTML = classStudents.map((student, index) => {
+      const savedRecord = attendanceRecords.find(record =>
+        record.recordType === "class" &&
+        String(record.personId) === String(student.id) &&
+        String(record.className || "").trim().toLowerCase() ===
+          className.trim().toLowerCase() &&
+        String(record.date || "") === date
+      );
+
+      const savedStatus = savedRecord?.status || "Present";
+
+      return `
+        <tr data-student-id="${escapeHTML(student.id || "")}">
+          <td>${index + 1}</td>
+          <td>${escapeHTML(student.name || "")}</td>
+          <td>${escapeHTML(student.code || "")}</td>
+          <td>
+            <select class="class-attendance-status">
+              <option value="Present" ${savedStatus === "Present" ? "selected" : ""}>Present</option>
+              <option value="Absent" ${savedStatus === "Absent" ? "selected" : ""}>Absent</option>
+              <option value="Late" ${savedStatus === "Late" ? "selected" : ""}>Late</option>
+            </select>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    if (message) {
+      message.textContent =
+        `${classStudents.length} students loaded. Existing attendance records restored where available.`;
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    body.innerHTML = `
+      <tr><td colspan="4">Unable to load students.</td></tr>
+    `;
+  }
+}
+  
+async function saveClassAttendance() {
+  const className = $("#classAttendanceClass")?.value;
+  const date = $("#classAttendanceDate")?.value;
+  const body = $("#classAttendanceBody");
+  const message = $("#classAttendanceMessage");
+  const button = $("#saveClassAttendanceButton");
+
+  if (!className || !date) {
+    if (message) message.textContent = "Please select a class and date.";
+    return;
+  }
+
+  const rows = body?.querySelectorAll("tr[data-student-id]") || [];
+
+  if (!rows.length) {
+    if (message) message.textContent = "Please load students first.";
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Saving...";
+  }
+
+  try {
+    const students = await getRecords("students");
+    const existing = await getRecords("attendance");
+
+    for (const row of rows) {
+      const studentId = row.dataset.studentId;
+
+      const student = students.find(item =>
+        String(item.id) === String(studentId)
+      );
+
+      if (!student) continue;
+
+      const status =
+        row.querySelector(".class-attendance-status")?.value || "Present";
+
+      const attendanceData = {
+        personId: student.id,
+        name: student.name || "",
+        code: student.code || "",
+        personType: "students",
+        recordType: "class",
+        className,
+        date,
+        status
+      };
+
+      const duplicate = existing.find(record =>
+        record.recordType === "class" &&
+        String(record.personId) === String(student.id) &&
+        String(record.date) === String(date) &&
+        String(record.className || "").trim().toLowerCase() ===
+          className.trim().toLowerCase()
+      );
+
+      if (duplicate) {
+        await updateRecord("attendance", duplicate.id, attendanceData);
+      } else {
+        await addRecord("attendance", attendanceData);
+      }
+    }
+
+    if (message) {
+      message.textContent = "Class attendance saved successfully!";
+    }
+
+    await loadClassAttendanceRecords();
+
+  } catch (error) {
+    console.error("Class attendance save error:", error);
+
+    if (message) {
+      message.textContent = "Unable to save attendance: " + error.message;
+    }
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Save Class Attendance";
+    }
+  }
+}
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
   const body = $("#assessmentMarkBody");
@@ -3551,7 +3783,10 @@ async function removeRecord(id, collectionName) {
     if (collectionName === "students") await loadStudents();
     if (collectionName === "teachers") await loadTeachers();
     if (collectionName === "classes") await loadClasses();
-    if (collectionName === "attendance") await loadAttendanceRecords();
+if (collectionName === "attendance") {
+  await loadAttendanceRecords();
+  await loadClassAttendanceRecords();
+}
     if (collectionName === "performance") await loadPerformanceRecords();
     if (collectionName === "results") await loadResults();
     if (collectionName === "markLists") await loadSavedMarkLists();
@@ -4534,10 +4769,16 @@ Object.assign(window, {
   printPerformance,
 
   loadAttendanceNames,
-  saveAttendance,
-  loadAttendanceRecords,
-  editAttendance,
+saveAttendance,
+loadAttendanceRecords,
+editAttendance,
 
+loadClassAttendanceClasses,
+loadClassAttendanceStudents,
+saveClassAttendance,
+loadClassAttendanceRecords,
+editClassAttendance,
+  
   loadExamClasses,
   saveExam,
   loadExams,
