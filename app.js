@@ -2215,6 +2215,7 @@ async function loadAttendanceRecords() {
   }
 }
 
+
 async function loadClassAttendanceRecords() {
   const element = $("#classAttendanceRecords");
   if (!element) return;
