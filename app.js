@@ -2214,6 +2214,7 @@ async function loadAttendanceRecords() {
     element.textContent = "Unable to load attendance records.";
   }
 }
+
 async function loadClassAttendanceRecords() {
   const element = $("#classAttendanceRecords");
   if (!element) return;
@@ -2234,27 +2235,64 @@ async function loadClassAttendanceRecords() {
       return;
     }
 
+    // Group records by Class and Date
+    const groups = {};
+
+    classRecords.forEach(record => {
+      const key = `${record.className || ""}_${record.date || ""}`;
+
+      if (!groups[key]) {
+        groups[key] = {
+          className: record.className || "",
+          date: record.date || "",
+          students: []
+        };
+      }
+
+      groups[key].students.push(record);
+    });
+
     element.innerHTML = `
       <h3>Class Attendance Records</h3>
 
-      ${classRecords.map(record => `
+      ${Object.values(groups).map(group => `
         <div class="panel">
-          <strong>${escapeHTML(record.name || "")}</strong>
-          <p>Class: ${escapeHTML(record.className || "")}</p>
-          <p>ID: ${escapeHTML(record.code || "")}</p>
-          <p>Date: ${escapeHTML(record.date || "")}</p>
-          <p>Status: ${escapeHTML(record.status || "")}</p>
+          <h3>${escapeHTML(group.className)}</h3>
+          <p><strong>Date:</strong> ${escapeHTML(group.date)}</p>
 
-          <button onclick="editClassAttendance('${escapeHTML(record.id)}')">
-            Edit
-          </button>
-
-          <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">
-            Delete
-          </button>
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Student Name</th>
+                <th>Student ID</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${group.students.map((record, index) => `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${escapeHTML(record.name || "")}</td>
+                  <td>${escapeHTML(record.code || "")}</td>
+                  <td>${escapeHTML(record.status || "")}</td>
+                  <td>
+                    <button onclick="editClassAttendance('${escapeHTML(record.id)}')">
+                      Edit
+                    </button>
+                    <button onclick="removeRecord('${escapeHTML(record.id)}','attendance')">
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
         </div>
       `).join("")}
     `;
+
   } catch (error) {
     console.error(error);
     element.textContent = "Unable to load class attendance records.";
