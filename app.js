@@ -3565,7 +3565,13 @@ if (!classSelect || !subjectInput || !periodInput) {
   );
 }
 
-classSelect.value = selected.className || "";
+const savedClassName = String(selected.className || "").trim().toLowerCase();
+
+const matchingOption = [...classSelect.options].find(
+  option => option.value.trim().toLowerCase() === savedClassName
+);
+
+classSelect.value = matchingOption ? matchingOption.value : "";
 subjectInput.value = selected.subject || "";
 periodInput.value = selected.period || "";
 
