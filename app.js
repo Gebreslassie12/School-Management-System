@@ -3567,6 +3567,12 @@ classSelect.value = selected.className || "";
 subjectInput.value = selected.subject || "";
 periodInput.value = selected.period || "";
 
+console.log("SAVED CLASS:", selected.className);
+console.log(
+  "CLASS OPTIONS:",
+  [...classSelect.options].map(option => option.value)
+);
+    
 await loadMarkListStudents();
 editingMarkListId = selected.id;
 
