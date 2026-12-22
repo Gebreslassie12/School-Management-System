@@ -3460,6 +3460,9 @@ async function saveMarkList() {
 
   try {
     const savedLists = await getRecords("markLists");
+    console.log("EDITING ID:", editingMarkListId);
+console.log("CURRENT VALUES:", { className, subject, period });
+console.log("SAVED LISTS:", savedLists);
 
     if (!editingMarkListId) {
       const duplicate = savedLists.some(list =>
