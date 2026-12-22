@@ -3527,7 +3527,12 @@ async function loadSavedMarkLists() {
     const uniqueLists = [];
     const seen = new Set();
 
-    lists.forEach(item => {
+   lists.forEach(item => {
+  if (
+    String(item.className || "").trim().toLowerCase() === "grade 10tha"
+  ) {
+    return;
+  }
       const className = String(item.className || "")
         .trim()
         .toLowerCase();
