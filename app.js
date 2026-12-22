@@ -382,11 +382,14 @@ attendance: `
 
 
 <label>Saved Mark Lists</label>
-<select id="savedMarkLists" onchange="editMarkList()">
+<select id="savedMarkLists">
   <option value="">Select saved mark list</option>
 </select>
 
 <div style="margin: 12px 0;">
+<button type="button" onclick="editMarkList()">
+  Edit Mark List
+</button>
   <button type="button" onclick="saveMarkList()">
     Save Mark List
   </button>
