@@ -3465,11 +3465,17 @@ console.log("CURRENT VALUES:", { className, subject, period });
 console.log("SAVED LISTS:", savedLists);
 
     if (!editingMarkListId) {
-      const duplicate = savedLists.some(list =>
-        String(list.className || "").trim().toLowerCase() === className.trim().toLowerCase() &&
-        String(list.subject || "").trim().toLowerCase() === subject.toLowerCase() &&
-        String(list.period || "").trim().toLowerCase() === period.toLowerCase()
-      );
+      const normalizeClass = value =>
+  String(value || "").replace(/\s+/g, "").toLowerCase();
+
+const normalizeText = value =>
+  String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+const duplicate = savedLists.some(list =>
+  normalizeClass(list.className) === normalizeClass(className) &&
+  normalizeText(list.subject) === normalizeText(subject) &&
+  normalizeText(list.period) === normalizeText(period)
+);
 
       if (duplicate) {
         alert("This mark list already exists. Please select the saved mark list and use Edit to update it.");
