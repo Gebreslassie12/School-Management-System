@@ -3516,6 +3516,7 @@ const duplicate = savedLists.some(list =>
 }
 
 
+
 async function loadSavedMarkLists() {
   const select = $("#savedMarkLists");
   if (!select) return;
@@ -3523,24 +3524,28 @@ async function loadSavedMarkLists() {
   try {
     const lists = await getRecords("markLists");
 
-    // Keep one dropdown entry for each Class + Subject + Period.
-    // Do not delete or modify any Firebase records.
     const uniqueLists = [];
     const seen = new Set();
 
     lists.forEach(item => {
-      const key = [
-        item.className || "",
-        item.subject || "",
-        item.period || ""
-      ]
-        .map(value => String(value).trim().toLowerCase())
-        .join("|");
+      const className = String(item.className || "")
+        .trim()
+        .toLowerCase();
 
-      if (!seen.has(key)) {
-        seen.add(key);
-        uniqueLists.push(item);
-      }
+      const subject = String(item.subject || "")
+        .trim()
+        .toLowerCase();
+
+      const period = String(item.period || "")
+        .trim()
+        .toLowerCase();
+
+      const key = `${className}|${subject}|${period}`;
+
+      if (seen.has(key)) return;
+
+      seen.add(key);
+      uniqueLists.push(item);
     });
 
     select.innerHTML = `
@@ -3554,14 +3559,17 @@ async function loadSavedMarkLists() {
       `).join("")}
     `;
 
+    console.log("Total saved lists:", lists.length);
+    console.log("Unique saved lists:", uniqueLists.length);
+
   } catch (error) {
-    console.error(error);
+    console.error("Error loading saved mark lists:", error);
+
     select.innerHTML = `
       <option value="">Unable to load saved lists</option>
     `;
   }
 }
-
 
 async function editMarkList() {
   const id = $("#savedMarkLists")?.value;
