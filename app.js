@@ -3517,6 +3517,7 @@ const duplicate = savedLists.some(list =>
 
 
 
+
 async function loadSavedMarkLists() {
   const select = $("#savedMarkLists");
   if (!select) return;
@@ -3527,26 +3528,27 @@ async function loadSavedMarkLists() {
     const uniqueLists = [];
     const seen = new Set();
 
-   lists.forEach(item => {
-  if (
-    String(item.className || "").trim().toLowerCase() === "grade 10tha"
-  ) {
-    return;
-  }
-      const className = String(item.className || "")
+    // Normalize text: lowercase, trim and remove extra spaces
+    const normalize = value =>
+      String(value || "")
         .trim()
-        .toLowerCase();
+        .toLowerCase()
+        .replace(/\s+/g, " ");
 
-      const subject = String(item.subject || "")
-        .trim()
-        .toLowerCase();
+    lists.forEach(item => {
+      const className = normalize(item.className);
+      const subject = normalize(item.subject);
+      const period = normalize(item.period);
 
-      const period = String(item.period || "")
-        .trim()
-        .toLowerCase();
+      // Hide Grade 10thA from dropdown only
+      if (className === "grade 10tha") {
+        return;
+      }
 
+      // Create a unique key
       const key = `${className}|${subject}|${period}`;
 
+      // Skip duplicate entries
       if (seen.has(key)) return;
 
       seen.add(key);
