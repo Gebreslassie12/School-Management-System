@@ -3493,7 +3493,7 @@ const duplicate = savedLists.some(list =>
       alert("Mark list updated successfully.");
     }
 
-    editingMarkListId = null;
+  
 
     if ($("#savedMarkLists")) {
       $("#savedMarkLists").value = "";
