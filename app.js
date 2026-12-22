@@ -3222,6 +3222,8 @@ async function saveClassAttendance() {
 }
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
+  console.log("CLASS VALUE INSIDE LOAD:", className);
+
   const body = $("#assessmentMarkBody");
   
 
