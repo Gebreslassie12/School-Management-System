@@ -3220,16 +3220,17 @@ async function saveClassAttendance() {
     }
   }
 }
+
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
   console.log("CLASS VALUE INSIDE LOAD:", className);
 
   const body = $("#assessmentMarkBody");
-  
 
   if (!body) return;
 
-  editingMarkListId = null;
+  // Do not reset editingMarkListId here.
+  // editMarkList() needs to keep the selected record ID.
 
   if (!className) {
     body.innerHTML = `
@@ -3287,11 +3288,11 @@ async function loadMarkListStudents() {
           </td>
         `).join("")}
 
-       <td class="ca-total">0</td>
-<td class="final-total">0</td>
-<td class="total">0</td>
-<td class="grade">F</td>
-<td class="remark">Fail</td>
+        <td class="ca-total">0</td>
+        <td class="final-total">0</td>
+        <td class="total">0</td>
+        <td class="grade">F</td>
+        <td class="remark">Fail</td>
       </tr>
     `).join("");
 
@@ -3299,9 +3300,9 @@ async function loadMarkListStudents() {
 
     const message = $("#markListMessage");
     if (message) {
-     message.textContent = classStudents.length > 70
-  ? "Only the first 70 students are displayed."
-  : `${classStudents.length} students loaded.`;
+      message.textContent = classStudents.length > 70
+        ? "Only the first 70 students are displayed."
+        : `${classStudents.length} students loaded.`;
     }
 
   } catch (error) {
@@ -3311,7 +3312,6 @@ async function loadMarkListStudents() {
     `;
   }
 }
-
 
 function calculateMarkListRow(input) {
   const row = input.closest("tr");
