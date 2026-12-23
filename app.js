@@ -3681,18 +3681,26 @@ function cancelMarkListEdit() {
 
   const savedSelect = $("#savedMarkLists");
   const message = $("#markListMessage");
-
-  if (savedSelect) savedSelect.value = "";
-
-  if ($("#markListSubject")) {
-    $("#markListSubject").value = "";
-  }
-
-  if ($("#markListPeriod")) {
-    $("#markListPeriod").value = "";
-  }
-
+  const subjectInput = $("#markListSubject");
+  const periodInput = $("#markListPeriod");
+  const classSelect = $("#markListClass");
   const body = $("#assessmentMarkBody");
+
+  if (savedSelect) {
+    savedSelect.value = "";
+  }
+
+  if (subjectInput) {
+    subjectInput.value = "";
+  }
+
+  if (periodInput) {
+    periodInput.value = "";
+  }
+
+  if (classSelect) {
+    classSelect.value = "";
+  }
 
   if (body) {
     body.innerHTML = `
@@ -3702,15 +3710,13 @@ function cancelMarkListEdit() {
     `;
   }
 
-  if ($("#markListClass")) {
-    $("#markListClass").value = "";
-  }
-
   if (message) {
     message.textContent = "Mark list editing cancelled.";
   }
-}
 
+  console.log("Mark list editing cancelled.");
+  console.log("EDITING ID:", editingMarkListId);
+}
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
