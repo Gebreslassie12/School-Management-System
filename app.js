@@ -3640,6 +3640,12 @@ console.log("SAVED STUDENTS:", JSON.stringify(savedStudents, null, 2));
 console.log("Selected mark list:", selected);
 console.log("Saved students:", savedStudents);
 console.log("First saved student ID:", savedStudents[0]?.studentId);
+    console.log(
+  "ALL TABLE STUDENT IDs:",
+  [...document.querySelectorAll(
+    "#assessmentMarkBody tr[data-student-id]"
+  )].map(row => row.dataset.studentId)
+);
 console.log(
   "Current table student ID:",
   document.querySelector("#assessmentMarkBody tr[data-student-id]")?.dataset.studentId
