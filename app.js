@@ -3522,6 +3522,7 @@ const duplicate = savedLists.some(list =>
 
 
 
+
 async function loadSavedMarkLists() {
   const select = $("#savedMarkLists");
   if (!select) return;
@@ -3535,8 +3536,6 @@ async function loadSavedMarkLists() {
         .toLowerCase()
         .replace(/\s+/g, " ");
 
-    // Keep only one dropdown option for each
-    // Class + Subject + Period combination.
     const uniqueMap = new Map();
 
     lists.forEach(item => {
@@ -3544,7 +3543,6 @@ async function loadSavedMarkLists() {
       const subject = normalize(item.subject);
       const period = normalize(item.period);
 
-      // Hide Grade 10thA from dropdown only.
       if (className === "grade 10tha") return;
 
       const key = `${className}|${subject}|${period}`;
@@ -3554,28 +3552,36 @@ async function loadSavedMarkLists() {
       }
     });
 
-    const uniqueLists = [...uniqueMap.values()];
+    const uniqueLists = Array.from(uniqueMap.values());
 
-    select.innerHTML = `
-      <option value="">Select saved mark list</option>
-      ${uniqueLists.map(item => `
-        <option value="${escapeHTML(item.id)}">
-          ${escapeHTML(item.className || "")} -
-          ${escapeHTML(item.subject || "")} -
-          ${escapeHTML(item.period || "")}
-        </option>
-      `).join("")}
-    `;
+    // Rebuild dropdown completely
+    select.replaceChildren();
 
-    console.log("Total saved lists:", lists.length);
-    console.log("Unique dropdown lists:", uniqueLists.length);
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select saved mark list";
+    select.appendChild(placeholder);
+
+    uniqueLists.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent =
+        `${item.className || ""} - ${item.subject || ""} - ${item.period || ""}`;
+
+      select.appendChild(option);
+    });
+
+    console.log("Total Firebase records:", lists.length);
+    console.log("Unique dropdown entries:", uniqueLists.length);
+    console.log(
+      "Actual dropdown entries:",
+      select.options.length - 1
+    );
 
   } catch (error) {
     console.error("Error loading saved mark lists:", error);
-
-    select.innerHTML = `
-      <option value="">Unable to load saved lists</option>
-    `;
+    select.innerHTML =
+      '<option value="">Unable to load saved lists</option>';
   }
 }
 
