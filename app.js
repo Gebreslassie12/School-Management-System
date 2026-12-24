@@ -3521,6 +3521,7 @@ const duplicate = savedLists.some(list =>
 
 
 
+
 async function loadSavedMarkLists() {
   const select = $("#savedMarkLists");
   if (!select) return;
@@ -3528,35 +3529,32 @@ async function loadSavedMarkLists() {
   try {
     const lists = await getRecords("markLists");
 
-    const uniqueLists = [];
-    const seen = new Set();
-
-    // Normalize text: lowercase, trim and remove extra spaces
     const normalize = value =>
       String(value || "")
         .trim()
         .toLowerCase()
         .replace(/\s+/g, " ");
 
+    // Keep only one dropdown option for each
+    // Class + Subject + Period combination.
+    const uniqueMap = new Map();
+
     lists.forEach(item => {
       const className = normalize(item.className);
       const subject = normalize(item.subject);
       const period = normalize(item.period);
 
-      // Hide Grade 10thA from dropdown only
-      if (className === "grade 10tha") {
-        return;
-      }
+      // Hide Grade 10thA from dropdown only.
+      if (className === "grade 10tha") return;
 
-      // Create a unique key
       const key = `${className}|${subject}|${period}`;
 
-      // Skip duplicate entries
-      if (seen.has(key)) return;
-
-      seen.add(key);
-      uniqueLists.push(item);
+      if (!uniqueMap.has(key)) {
+        uniqueMap.set(key, item);
+      }
     });
+
+    const uniqueLists = [...uniqueMap.values()];
 
     select.innerHTML = `
       <option value="">Select saved mark list</option>
@@ -3570,7 +3568,7 @@ async function loadSavedMarkLists() {
     `;
 
     console.log("Total saved lists:", lists.length);
-    console.log("Unique saved lists:", uniqueLists.length);
+    console.log("Unique dropdown lists:", uniqueLists.length);
 
   } catch (error) {
     console.error("Error loading saved mark lists:", error);
