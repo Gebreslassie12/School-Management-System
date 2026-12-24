@@ -5,8 +5,7 @@
    By Gebreslassie
 ========================================= */
 
-const CACHE_NAME = "lsan-school-system-v5";
-
+const CACHE_NAME = "lsan-school-system-v6";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
