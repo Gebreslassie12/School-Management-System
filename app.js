@@ -3581,107 +3581,125 @@ async function loadSavedMarkLists() {
   }
 }
 
+
 async function editMarkList() {
   const id = $("#savedMarkLists")?.value;
-  if (!id) return;
+  if (!id) {
+    alert("Please select a saved mark list.");
+    return;
+  }
 
   try {
     const lists = await getRecords("markLists");
-    const selected = lists.find(item => String(item.id) === String(id));
+    const selected = lists.find(
+      item => String(item.id) === String(id)
+    );
 
     if (!selected) {
       alert("Saved mark list not found.");
       return;
     }
 
-   const classSelect = $("#markListClass");
-const subjectInput = $("#markListSubject");
-const periodInput = $("#markListPeriod");
+    const classSelect = $("#markListClass");
+    const subjectInput = $("#markListSubject");
+    const periodInput = $("#markListPeriod");
 
-if (!classSelect || !subjectInput || !periodInput) {
-  throw new Error(
-    "Missing field: " +
-    (!classSelect ? "markListClass " : "") +
-    (!subjectInput ? "markListSubject " : "") +
-    (!periodInput ? "markListPeriod" : "")
-  );
-}
+    if (!classSelect || !subjectInput || !periodInput) {
+      throw new Error("Mark list fields are missing.");
+    }
 
-const savedClassName = String(selected.className || "").trim().toLowerCase();
+    const normalize = value =>
+      String(value || "").trim().toLowerCase();
 
-const matchingOption = [...classSelect.options].find(
-  option => option.value.trim().toLowerCase() === savedClassName
-);
+    const matchingOption = [...classSelect.options].find(
+      option =>
+        normalize(option.value) === normalize(selected.className)
+    );
 
-classSelect.value = matchingOption ? matchingOption.value : "";
-subjectInput.value = selected.subject || "";
-periodInput.value = selected.period || "";
+    if (!matchingOption) {
+      throw new Error("Saved class was not found in class options.");
+    }
 
-console.log("SAVED CLASS:", selected.className);
-console.log(
-  "CLASS OPTIONS:",
-  JSON.stringify(
-    [...classSelect.options].map(option => option.value),
-    null,
-    2
-  )
-);
-    
-await loadMarkListStudents();
-editingMarkListId = selected.id;
+    classSelect.value = matchingOption.value;
+    subjectInput.value = selected.subject || "";
+    periodInput.value = selected.period || "";
 
-   const savedStudents = Array.isArray(selected.students)
-  ? selected.students
-  : [];
+    // Load students for the selected class first.
+    await loadMarkListStudents();
 
-console.log("SAVED STUDENTS:", JSON.stringify(savedStudents, null, 2));
+    // Keep the selected record ID for updating.
+    editingMarkListId = selected.id;
 
+    const savedStudents = Array.isArray(selected.students)
+      ? selected.students
+      : [];
 
-console.log("Selected mark list:", selected);
-console.log("Saved students:", savedStudents);
-console.log("First saved student ID:", savedStudents[0]?.studentId);
-    console.log(
-  "ALL TABLE STUDENT IDs:",
-  [...document.querySelectorAll(
-    "#assessmentMarkBody tr[data-student-id]"
-  )].map(row => row.dataset.studentId)
-);
-console.log(
-  "Current table student ID:",
-  document.querySelector("#assessmentMarkBody tr[data-student-id]")?.dataset.studentId
-);
-    
-    
-    document.querySelectorAll(
+    const rows = document.querySelectorAll(
       "#assessmentMarkBody tr[data-student-id]"
-    ).forEach(row => {
-      const studentId = row.dataset.studentId;
+    );
 
-      const saved = savedStudents.find
-        ? savedStudents.find(s => String(s.studentId) === String(studentId))
-        : null;
+    let matchedCount = 0;
+
+    rows.forEach(row => {
+      const studentId = String(row.dataset.studentId || "");
+
+      const saved = savedStudents.find(
+        student =>
+          String(student.studentId || "") === studentId
+      );
 
       if (!saved) return;
 
-      [
-        "test1", "test2", "test3",
-        "activity", "homework", "midExam", "finalExam"
-      ].forEach(field => {
-        const input = row.querySelector(`[data-field="${field}"]`);
-        if (input) input.value = saved[field] ?? 0;
+      matchedCount++;
+
+      const fields = [
+        "test1",
+        "test2",
+        "test3",
+        "activity",
+        "homework",
+        "midExam",
+        "finalExam"
+      ];
+
+      fields.forEach(field => {
+        const input = row.querySelector(
+          `[data-field="${field}"]`
+        );
+
+        if (input) {
+          input.value = Number(saved[field] ?? 0);
+        }
       });
 
-      calculateMarkListRow(row.querySelector(".mark-input"));
+      const firstInput = row.querySelector(".mark-input");
+
+      if (firstInput) {
+        calculateMarkListRow(firstInput);
+      }
     });
 
+    console.log("EDITING MARK LIST ID:", editingMarkListId);
+    console.log("MATCHED STUDENTS:", matchedCount);
+    console.log("SAVED STUDENT DATA:", savedStudents);
+
     const message = $("#markListMessage");
-    if (message) message.textContent = "Editing saved mark list.";
+
+    if (message) {
+      message.textContent =
+        `Editing saved mark list. ${matchedCount} student(s) loaded.`;
+    }
+
+    if (matchedCount === 0) {
+      alert("No matching students found in the saved mark list.");
+    }
 
   } catch (error) {
-    console.error(error);
+    console.error("Edit Mark List Error:", error);
     alert("Unable to open saved mark list: " + error.message);
   }
 }
+
 
 
 function cancelMarkListEdit() {
