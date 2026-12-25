@@ -3503,11 +3503,7 @@ const duplicate = savedLists.some(list =>
 
     await loadSavedMarkLists();
 
-   if (message) {
-  message.textContent = editingMarkListId
-    ? "Mark list updated successfully."
-    : "Mark list saved successfully.";
-}
+  
 
   } catch (error) {
     console.error(error);
