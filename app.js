@@ -3759,29 +3759,42 @@ function printMarkList() {
   }
 
   const tableRows = rows.map((row, index) => {
-    const marks = field =>
-      row.querySelector(`[data-field="${field}"]`)?.value || "0";
+   console.log("PRINT MARK INPUTS:", rows.map(row => ({
+  student: row.cells[1]?.textContent,
+  test1: row.querySelector('[data-field="test1"]')?.value,
+  test2: row.querySelector('[data-field="test2"]')?.value,
+  test3: row.querySelector('[data-field="test3"]')?.value,
+  activity: row.querySelector('[data-field="activity"]')?.value,
+  homework: row.querySelector('[data-field="homework"]')?.value,
+  midExam: row.querySelector('[data-field="midExam"]')?.value,
+  CA: row.querySelector(".ca-total")?.textContent,
+  finalExam: row.querySelector('[data-field="finalExam"]')?.value,
+  total: row.querySelector(".total")?.textContent
+})));
 
-    return `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${escapeHTML(row.cells[1].textContent)}</td>
-        <td>${escapeHTML(row.cells[2].textContent)}</td>
-        <td>${marks("test1")}</td>
-        <td>${marks("test2")}</td>
-        <td>${marks("test3")}</td>
-        <td>${marks("activity")}</td>
-        <td>${marks("homework")}</td>
-        <td>${marks("midExam")}</td>
-        <td>${row.querySelector(".ca-total").textContent}</td>
-        <td>${marks("finalExam")}</td>
-        <td>${row.querySelector(".total")?.textContent || "0"}</td>
-        <td>${row.querySelector(".grade").textContent}</td>
-        <td>${row.querySelector(".remark").textContent}</td>
-      </tr>
-    `;
-  }).join("");
+const tableRows = rows.map((row, index) => {
+  const marks = field =>
+    row.querySelector(`[data-field="${field}"]`)?.value || "0";
 
+  return `
+    <tr>
+      <td>${index + 1}</td>
+      <td>${escapeHTML(row.cells[1]?.textContent || "")}</td>
+      <td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
+      <td>${marks("test1")}</td>
+      <td>${marks("test2")}</td>
+      <td>${marks("test3")}</td>
+      <td>${marks("activity")}</td>
+      <td>${marks("homework")}</td>
+      <td>${marks("midExam")}</td>
+      <td>${row.querySelector(".ca-total")?.textContent || "0"}</td>
+      <td>${marks("finalExam")}</td>
+      <td>${row.querySelector(".total")?.textContent || "0"}</td>
+      <td>${row.querySelector(".grade")?.textContent || "F"}</td>
+      <td>${row.querySelector(".remark")?.textContent || "Fail"}</td>
+    </tr>
+  `;
+}).join("");
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
