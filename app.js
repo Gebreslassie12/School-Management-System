@@ -3259,42 +3259,55 @@ async function loadMarkListStudents() {
     }
 
     body.innerHTML = classStudents.map((student, index) => `
-      <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
-        <td>${index + 1}</td>
-        <td>${escapeHTML(student.name || "")}</td>
-        <td>${escapeHTML(student.code || "")}</td>
+  <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
+    <td>${index + 1}</td>
+    <td>${escapeHTML(student.name || "")}</td>
+    <td>${escapeHTML(student.code || "")}</td>
 
-        ${[
-          ["test1", 5],
-          ["test2", 5],
-          ["test3", 5],
-          ["activity", 5],
-          ["homework", 5],
-          ["midExam", 25],
-          ["finalExam", 50]
-        ].map(([field, max]) => `
-          <td>
-            <input
-              type="number"
-              class="mark-input"
-              data-field="${field}"
-              min="0"
-              max="${max}"
-              step="0.01"
-              value="0"
-              oninput="calculateMarkListRow(this)"
-              style="width:65px;"
-            >
-          </td>
-        `).join("")}
+    ${[
+      ["test1", 5],
+      ["test2", 5],
+      ["test3", 5],
+      ["activity", 5],
+      ["homework", 5],
+      ["midExam", 25]
+    ].map(([field, max]) => `
+      <td>
+        <input
+          type="number"
+          class="mark-input"
+          data-field="${field}"
+          min="0"
+          max="${max}"
+          step="0.01"
+          value="0"
+          oninput="calculateMarkListRow(this)"
+          style="width:65px;"
+        >
+      </td>
+    `).join("")}
 
-        <td class="ca-total">0</td>
-        <td class="total">0</td>
-        <td class="grade">F</td>
-        <td class="remark">Fail</td>
-      </tr>
-    `).join("");
+    <td class="ca-total">0</td>
 
+    <td>
+      <input
+        type="number"
+        class="mark-input"
+        data-field="finalExam"
+        min="0"
+        max="50"
+        step="0.01"
+        value="0"
+        oninput="calculateMarkListRow(this)"
+        style="width:65px;"
+      >
+    </td>
+
+    <td class="total">0</td>
+    <td class="grade">F</td>
+    <td class="remark">Fail</td>
+  </tr>
+`).join("");
     calculateAllMarkListRows();
 
     const message = $("#markListMessage");
