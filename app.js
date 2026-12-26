@@ -3759,20 +3759,6 @@ function printMarkList() {
   }
 
   const tableRows = rows.map((row, index) => {
-   console.log("PRINT MARK INPUTS:", rows.map(row => ({
-  student: row.cells[1]?.textContent,
-  test1: row.querySelector('[data-field="test1"]')?.value,
-  test2: row.querySelector('[data-field="test2"]')?.value,
-  test3: row.querySelector('[data-field="test3"]')?.value,
-  activity: row.querySelector('[data-field="activity"]')?.value,
-  homework: row.querySelector('[data-field="homework"]')?.value,
-  midExam: row.querySelector('[data-field="midExam"]')?.value,
-  CA: row.querySelector(".ca-total")?.textContent,
-  finalExam: row.querySelector('[data-field="finalExam"]')?.value,
-  total: row.querySelector(".total")?.textContent
-})));
-
-const tableRows = rows.map((row, index) => {
   const marks = field =>
     row.querySelector(`[data-field="${field}"]`)?.value || "0";
 
@@ -3795,14 +3781,15 @@ const tableRows = rows.map((row, index) => {
     </tr>
   `;
 }).join("");
-  const printWindow = window.open("", "_blank");
 
-  if (!printWindow) {
-    alert("Please allow pop-ups to print the mark list.");
-    return;
-  }
+const printWindow = window.open("", "_blank");
 
-  printWindow.document.write(`
+if (!printWindow) {
+  alert("Please allow pop-ups to print the mark list.");
+  return;
+}
+
+printWindow.document.write(`
     <!DOCTYPE html>
     <html>
     <head>
