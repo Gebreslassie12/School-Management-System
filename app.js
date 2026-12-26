@@ -3289,7 +3289,6 @@ async function loadMarkListStudents() {
         `).join("")}
 
         <td class="ca-total">0</td>
-        <td class="final-total">0</td>
         <td class="total">0</td>
         <td class="grade">F</td>
         <td class="remark">Fail</td>
@@ -3372,7 +3371,7 @@ function calculateMarkListRow(input) {
   }
 
   row.querySelector(".ca-total").textContent = ca.toFixed(2);
-row.querySelector(".final-total").textContent = finalExam.toFixed(2);
+
 
 const totalCell = row.querySelector(".total");
 if (totalCell) {
