@@ -3258,6 +3258,7 @@ async function saveClassAttendance() {
   }
 }
 
+
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
   const body = $("#assessmentMarkBody");
@@ -3272,38 +3273,33 @@ async function loadMarkListStudents() {
 
     const head = $("#assessmentMarkHead");
 
-if (head) {
-  head.innerHTML = `
-    <th>No.</th>
-    <th>Student Name</th>
-    <th>Student ID</th>
-    ${markListExamTypes.map(type => `
-      <th>${escapeHTML(type.name)} /${type.maxMarks}</th>
-    `).join("")}
-    <th>CA /50</th>
-    <th>Final Exam /50</th>
-    <th>Total /100</th>
-    <th>Grade</th>
-    <th>Remark</th>
-  `;
-}
-    
-  // Do not reset editingMarkListId here.
-  // editMarkList() needs to keep the selected record ID.
+    if (head) {
+      head.innerHTML = `
+        <th>No.</th>
+        <th>Student Name</th>
+        <th>Student ID</th>
+        ${markListExamTypes.map(type => `
+          <th>${escapeHTML(type.name)} /${type.maxMarks}</th>
+        `).join("")}
+        <th>CA /50</th>
+        <th>Final Exam /50</th>
+        <th>Total /100</th>
+        <th>Grade</th>
+        <th>Remark</th>
+      `;
+    }
 
-  if (!className) {
+    // Keep editingMarkListId unchanged.
+    if (!className) {
+      body.innerHTML = `
+        <tr><td colspan="14">Select a class first.</td></tr>
+      `;
+      return;
+    }
+
     body.innerHTML = `
-      <tr><td colspan="14">Select a class first.</td></tr>
+      <tr><td colspan="14">Loading students...</td></tr>
     `;
-    return;
-  }
-
-  body.innerHTML = `
-    <tr><td colspan="14">Loading students...</td></tr>
-  `;
-
-  try {
-    const students = await getRecords("students");
 
     const classStudents = students.filter(student =>
       String(student.className || "").trim().toLowerCase() ===
@@ -3318,47 +3314,49 @@ if (head) {
     }
 
     body.innerHTML = classStudents.map((student, index) => `
-  <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
-    <td>${index + 1}</td>
-    <td>${escapeHTML(student.name || "")}</td>
-    <td>${escapeHTML(student.code || "")}</td>
+      <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
+        <td>${index + 1}</td>
+        <td>${escapeHTML(student.name || "")}</td>
+        <td>${escapeHTML(student.code || "")}</td>
 
-    ${markListExamTypes.map(type => `
-      <td>
-        <input
-          type="number"
-          class="mark-input"
-          data-field="${escapeHTML(type.id)}"
-          data-max="${Number(type.maxMarks)}"
-          data-section="${escapeHTML(type.section)}"
-          min="0"
-          max="${Number(type.maxMarks)}"
-          step="0.01"
-          value="0"
-          oninput="calculateMarkListRow(this)"
-          style="width:65px;"
-        >
-      </td>
-    `).join("")}
+        ${markListExamTypes.map(type => `
+          <td>
+            <input
+              type="number"
+              class="mark-input"
+              data-field="${escapeHTML(type.id)}"
+              data-max="${Number(type.maxMarks)}"
+              data-section="${escapeHTML(type.section)}"
+              min="0"
+              max="${Number(type.maxMarks)}"
+              step="0.01"
+              value="0"
+              oninput="calculateMarkListRow(this)"
+              style="width:65px;"
+            >
+          </td>
+        `).join("")}
 
-    <td class="ca-total">0</td>
-    <td class="final-total">0</td>
-    <td class="total">0</td>
-    <td class="grade">F</td>
-    <td class="remark">Fail</td>
-  </tr>
-`).join("");
+        <td class="ca-total">0</td>
+        <td class="final-total">0</td>
+        <td class="total">0</td>
+        <td class="grade">F</td>
+        <td class="remark">Fail</td>
+      </tr>
+    `).join("");
+
     calculateAllMarkListRows();
 
     const message = $("#markListMessage");
+
     if (message) {
-      message.textContent = classStudents.length > 70
-        ? "Only the first 70 students are displayed."
-        : `${classStudents.length} students loaded.`;
+      message.textContent =
+        `${classStudents.length} students loaded.`;
     }
 
   } catch (error) {
-    console.error(error);
+    console.error("Load Mark List Students Error:", error);
+
     body.innerHTML = `
       <tr><td colspan="14">Unable to load students.</td></tr>
     `;
