@@ -3369,44 +3369,27 @@ function calculateMarkListRow(input) {
   const row = input.closest("tr");
   if (!row) return;
 
-  const fields = [
-    ["test1", 5],
-    ["test2", 5],
-    ["test3", 5],
-    ["activity", 5],
-    ["homework", 5],
-    ["midExam", 25],
-    ["finalExam", 50]
-  ];
+  let ca = 0;
+  let finalExam = 0;
 
-  fields.forEach(([field, max]) => {
-    const fieldInput = row.querySelector(
-      `[data-field="${field}"]`
-    );
+  row.querySelectorAll(".mark-input").forEach(fieldInput => {
+    const max = Number(fieldInput.dataset.max || 0);
+    const section = fieldInput.dataset.section;
 
-    let value = Number(fieldInput?.value || 0);
+    let value = Number(fieldInput.value || 0);
 
     if (!Number.isFinite(value)) value = 0;
 
     value = Math.max(0, Math.min(max, value));
+    fieldInput.value = value;
 
-    if (fieldInput && Number(fieldInput.value) !== value) {
-      fieldInput.value = value;
+    if (section === "CA") {
+      ca += value;
+    } else if (section === "Final") {
+      finalExam += value;
     }
   });
 
-  const getMark = field =>
-    Number(row.querySelector(`[data-field="${field}"]`)?.value || 0);
-
-  const ca =
-    getMark("test1") +
-    getMark("test2") +
-    getMark("test3") +
-    getMark("activity") +
-    getMark("homework") +
-    getMark("midExam");
-
-  const finalExam = getMark("finalExam");
   const total = ca + finalExam;
 
   let grade = "F";
@@ -3423,22 +3406,18 @@ function calculateMarkListRow(input) {
     remark = "Pass";
   }
 
-  row.querySelector(".ca-total").textContent = ca.toFixed(2);
+  const caCell = row.querySelector(".ca-total");
+  const finalCell = row.querySelector(".final-total");
+  const totalCell = row.querySelector(".total");
+  const gradeCell = row.querySelector(".grade");
+  const remarkCell = row.querySelector(".remark");
 
-
-const totalCell = row.querySelector(".total");
-if (totalCell) {
-  totalCell.textContent = total.toFixed(2);
+  if (caCell) caCell.textContent = ca.toFixed(2);
+  if (finalCell) finalCell.textContent = finalExam.toFixed(2);
+  if (totalCell) totalCell.textContent = total.toFixed(2);
+  if (gradeCell) gradeCell.textContent = grade;
+  if (remarkCell) remarkCell.textContent = remark;
 }
-
-const gradeCell = row.querySelector(".grade");
-const remarkCell = row.querySelector(".remark");
-
-if (gradeCell) gradeCell.textContent = grade;
-if (remarkCell) remarkCell.textContent = remark;
-}
-
-
 function calculateAllMarkListRows() {
   document.querySelectorAll("#assessmentMarkBody tr").forEach(row => {
     const input = row.querySelector(".mark-input");
@@ -3452,7 +3431,6 @@ async function saveMarkList() {
   const className = $("#markListClass")?.value;
   const subject = $("#markListSubject")?.value.trim();
   const period = $("#markListPeriod")?.value.trim();
-  const message = $("#markListMessage");
 
   if (!className || !subject || !period) {
     alert("Please select a class and enter subject and period.");
@@ -3468,31 +3446,40 @@ async function saveMarkList() {
     return;
   }
 
+  if (!markListExamTypes.length) {
+    alert("No active exam types configured in Settings.");
+    return;
+  }
+
   const students = rows.map(row => {
-    const getMark = field =>
-      Number(row.querySelector(`[data-field="${field}"]`)?.value || 0);
+    const marksByType = {};
 
-    const ca =
-      getMark("test1") +
-      getMark("test2") +
-      getMark("test3") +
-      getMark("activity") +
-      getMark("homework") +
-      getMark("midExam");
+    let ca = 0;
+    let finalExam = 0;
 
-    const finalExam = getMark("finalExam");
+    markListExamTypes.forEach(type => {
+      const input = row.querySelector(
+        `[data-field="${type.id}"]`
+      );
+
+      const mark = Number(input?.value || 0);
+
+      marksByType[type.id] = mark;
+
+      if (type.section === "CA") {
+        ca += mark;
+      } else if (type.section === "Final") {
+        finalExam += mark;
+      }
+    });
+
     const total = ca + finalExam;
 
     return {
       studentId: row.dataset.studentId,
       name: row.cells[1].textContent.trim(),
       code: row.cells[2].textContent.trim(),
-      test1: getMark("test1"),
-      test2: getMark("test2"),
-      test3: getMark("test3"),
-      activity: getMark("activity"),
-      homework: getMark("homework"),
-      midExam: getMark("midExam"),
+      marksByType,
       ca,
       finalExam,
       total,
@@ -3517,22 +3504,19 @@ async function saveMarkList() {
 
   try {
     const savedLists = await getRecords("markLists");
-    console.log("EDITING ID:", editingMarkListId);
-console.log("CURRENT VALUES:", { className, subject, period });
-console.log("SAVED LISTS:", savedLists);
 
     if (!editingMarkListId) {
       const normalizeClass = value =>
-  String(value || "").replace(/\s+/g, "").toLowerCase();
+        String(value || "").replace(/\s+/g, "").toLowerCase();
 
-const normalizeText = value =>
-  String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+      const normalizeText = value =>
+        String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
 
-const duplicate = savedLists.some(list =>
-  normalizeClass(list.className) === normalizeClass(className) &&
-  normalizeText(list.subject) === normalizeText(subject) &&
-  normalizeText(list.period) === normalizeText(period)
-);
+      const duplicate = savedLists.some(list =>
+        normalizeClass(list.className) === normalizeClass(className) &&
+        normalizeText(list.subject) === normalizeText(subject) &&
+        normalizeText(list.period) === normalizeText(period)
+      );
 
       if (duplicate) {
         alert("This mark list already exists. Please select the saved mark list and use Edit to update it.");
@@ -3547,15 +3531,13 @@ const duplicate = savedLists.some(list =>
       alert("Mark list updated successfully.");
     }
 
-  
-
     if ($("#savedMarkLists")) {
       $("#savedMarkLists").value = "";
     }
 
-    await loadSavedMarkLists();
+    editingMarkListId = null;
 
-  
+    await loadSavedMarkLists();
 
   } catch (error) {
     console.error(error);
@@ -3564,8 +3546,6 @@ const duplicate = savedLists.some(list =>
     markListSaving = false;
   }
 }
-
-
 async function loadSavedMarkLists() {
   const select = $("#savedMarkLists");
   if (!select) return;
@@ -3629,8 +3609,10 @@ async function loadSavedMarkLists() {
 }
 
 
+
 async function editMarkList() {
   const id = $("#savedMarkLists")?.value;
+
   if (!id) {
     alert("Please select a saved mark list.");
     return;
@@ -3638,6 +3620,7 @@ async function editMarkList() {
 
   try {
     const lists = await getRecords("markLists");
+
     const selected = lists.find(
       item => String(item.id) === String(id)
     );
@@ -3671,10 +3654,10 @@ async function editMarkList() {
     subjectInput.value = selected.subject || "";
     periodInput.value = selected.period || "";
 
-    // Load students for the selected class first.
+    // Load current active exam types and students.
     await loadMarkListStudents();
 
-    // Keep the selected record ID for updating.
+    // Do not change this ID until the list is successfully loaded.
     editingMarkListId = selected.id;
 
     const savedStudents = Array.isArray(selected.students)
@@ -3699,24 +3682,50 @@ async function editMarkList() {
 
       matchedCount++;
 
-      const fields = [
-        "test1",
-        "test2",
-        "test3",
-        "activity",
-        "homework",
-        "midExam",
-        "finalExam"
-      ];
-
-      fields.forEach(field => {
+      markListExamTypes.forEach(type => {
         const input = row.querySelector(
-          `[data-field="${field}"]`
+          `[data-field="${type.id}"]`
         );
 
-        if (input) {
-          input.value = Number(saved[field] ?? 0);
+        if (!input) return;
+
+        let value = 0;
+
+        // New dynamic saved mark format.
+        if (
+          saved.marksByType &&
+          Object.prototype.hasOwnProperty.call(
+            saved.marksByType,
+            type.id
+          )
+        ) {
+          value = Number(saved.marksByType[type.id]);
+        } else {
+          // Compatibility with old saved mark lists.
+          const oldFields = {
+            "short test 1": "test1",
+            "short test 2": "test2",
+            "short test 3": "test3",
+            "activity": "activity",
+            "homework": "homework",
+            "mid exam": "midExam",
+            "final exam": "finalExam"
+          };
+
+          const oldField = oldFields[
+            normalize(type.name)
+          ];
+
+          if (oldField && saved[oldField] !== undefined) {
+            value = Number(saved[oldField]);
+          }
         }
+
+        if (!Number.isFinite(value)) value = 0;
+
+        const max = Number(type.maxMarks || 0);
+
+        input.value = Math.max(0, Math.min(max, value));
       });
 
       const firstInput = row.querySelector(".mark-input");
@@ -3746,7 +3755,6 @@ async function editMarkList() {
     alert("Unable to open saved mark list: " + error.message);
   }
 }
-
 
 
 function cancelMarkListEdit() {
