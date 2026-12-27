@@ -5068,6 +5068,8 @@ async function loadExamTypes() {
   } catch (error) {
     console.error("Load exam types error:", error);
     container.textContent = "Error loading exam types: " + error.message;
+    window.saveExamType = saveExamType;
+window.loadExamTypes = loadExamTypes;
   }
 }
 
