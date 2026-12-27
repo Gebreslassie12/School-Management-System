@@ -489,35 +489,33 @@ attendance: `
     <h2>Settings</h2>
 
     <div class="panel">
-      <h3>Exam Types Management</h3>
+      
+<h3>Exam Types Management</h3>
 
-      <label>Exam Type Name</label>
-      <input id="examTypeName" placeholder="e.g. Short Test 1">
+<label>Exam Type Name</label>
+<input id="examTypeName" placeholder="e.g. Short Test 1">
 
-      <label>Maximum Marks</label>
-      <input id="examTypeMaxMarks" type="number" min="1" step="0.01"
-        placeholder="e.g. 5">
+<label>Maximum Marks</label>
+<input id="examTypeMaxMarks" type="number" min="1" step="0.01"
+  placeholder="e.g. 5">
 
-      <label>Assessment Section</label>
-      <select id="examTypeSection">
-        <option value="CA">Continuous Assessment (CA)</option>
-        <option value="Final">Final Examination</option>
-      </select>
+<label>Assessment Section</label>
+<select id="examTypeSection">
+  <option value="CA">Continuous Assessment (CA)</option>
+  <option value="Final">Final Examination</option>
+</select>
 
-      <button type="button" onclick="saveExamType()">
-        Add Exam Type
-      </button>
+<button type="button" id="saveExamTypeButton" onclick="saveExamType()">
+  Add Exam Type
+</button>
 
-      <p id="examTypeMessage"></p>
-    </div>
+<button type="button" id="cancelExamTypeEditButton"
+  onclick="cancelEditExamType()" style="display:none;">
+  Cancel Edit
+</button>
 
-    <div class="panel">
-      <h3>Configured Exam Types</h3>
-      <div id="examTypesList">Loading exam types...</div>
-    </div>
-  `,
-  
-};
+<p id="examTypeMessage"></p>
+</div>
 
 /* GENERAL HELPERS */
 
@@ -5044,6 +5042,10 @@ editClassAttendance,
 // EXAM TYPES SETTINGS
 // ================================
 
+
+
+let editingExamTypeId = null;
+
 async function loadExamTypes() {
   const container = document.getElementById("examTypesList");
   if (!container) return;
@@ -5069,9 +5071,22 @@ async function loadExamTypes() {
 
       const details = document.createElement("p");
       details.textContent =
-        `Maximum Marks: ${type.maxMarks} | Section: ${type.section}`;
+        `Maximum Marks: ${type.maxMarks} | Section: ${type.section} | Status: ${type.active === false ? "Inactive" : "Active"}`;
 
-      item.append(name, details);
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "Edit";
+      editButton.onclick = () => editExamType(type.id);
+
+      const deactivateButton = document.createElement("button");
+      deactivateButton.type = "button";
+      deactivateButton.textContent =
+        type.active === false ? "Activate" : "Deactivate";
+
+      deactivateButton.onclick = () =>
+        toggleExamTypeStatus(type.id, type.active !== false);
+
+      item.append(name, details, editButton, deactivateButton);
       container.appendChild(item);
     });
 
@@ -5080,7 +5095,6 @@ async function loadExamTypes() {
     container.textContent = "Error loading exam types: " + error.message;
   }
 }
-
 
 async function saveExamType() {
   const nameInput = document.getElementById("examTypeName");
