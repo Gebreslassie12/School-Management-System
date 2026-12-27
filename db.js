@@ -27,7 +27,8 @@ const allowedCollections = [
   "results",
   "performance",
   "markLists",
-  "performanceAreas"
+  "performanceAreas",
+  "examTypes"
 ];
 
 /* =========================================
