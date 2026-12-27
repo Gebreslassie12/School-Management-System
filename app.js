@@ -483,6 +483,38 @@ attendance: `
       </div>
     </div>
   `
+  settings: `
+    <h2>Settings</h2>
+
+    <div class="panel">
+      <h3>Exam Types Management</h3>
+
+      <label>Exam Type Name</label>
+      <input id="examTypeName" placeholder="e.g. Short Test 1">
+
+      <label>Maximum Marks</label>
+      <input id="examTypeMaxMarks" type="number" min="1" step="0.01"
+        placeholder="e.g. 5">
+
+      <label>Assessment Section</label>
+      <select id="examTypeSection">
+        <option value="CA">Continuous Assessment (CA)</option>
+        <option value="Final">Final Examination</option>
+      </select>
+
+      <button type="button" onclick="saveExamType()">
+        Add Exam Type
+      </button>
+
+      <p id="examTypeMessage"></p>
+    </div>
+
+    <div class="panel">
+      <h3>Configured Exam Types</h3>
+      <div id="examTypesList">Loading exam types...</div>
+    </div>
+  `,
+  
 };
 
 /* GENERAL HELPERS */
@@ -560,11 +592,14 @@ function showPage(page, button) {
     loadSavedMarkLists();
   }
 
-  if (page === "reports") {
+   if (page === "reports") {
     changeReportType();
   }
-}
 
+  if (page === "settings") {
+    loadExamTypes();
+  }
+}
 
 /* STUDENTS, TEACHERS AND CLASSES */
 
