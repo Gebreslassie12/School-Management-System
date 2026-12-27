@@ -18,6 +18,7 @@ let editingResultId = null;
 let editingMarkListId = null;
 let editingAttendanceId = null;
 let markListSaving = false;
+let markListExamTypes = [];
 let performanceAreas = [
   "Student Progress",
   "Syllabus Coverage",
@@ -410,8 +411,8 @@ attendance: `
 
 <div style="overflow-x:auto;">
         <table>
-  <thead>
-    <tr>
+ <thead>
+    <tr id="assessmentMarkHead">
       <th>No.</th>
       <th>Student Name</th>
       <th>Student ID</th>
@@ -3259,12 +3260,34 @@ async function saveClassAttendance() {
 
 async function loadMarkListStudents() {
   const className = $("#markListClass")?.value;
-  console.log("CLASS VALUE INSIDE LOAD:", className);
-
   const body = $("#assessmentMarkBody");
 
   if (!body) return;
 
+  try {
+    markListExamTypes = (await getRecords("examTypes"))
+      .filter(type => type.active !== false);
+
+    const students = await getRecords("students");
+
+    const head = $("#assessmentMarkHead");
+
+if (head) {
+  head.innerHTML = `
+    <th>No.</th>
+    <th>Student Name</th>
+    <th>Student ID</th>
+    ${markListExamTypes.map(type => `
+      <th>${escapeHTML(type.name)} /${type.maxMarks}</th>
+    `).join("")}
+    <th>CA /50</th>
+    <th>Final Exam /50</th>
+    <th>Total /100</th>
+    <th>Grade</th>
+    <th>Remark</th>
+  `;
+}
+    
   // Do not reset editingMarkListId here.
   // editMarkList() needs to keep the selected record ID.
 
@@ -3300,21 +3323,16 @@ async function loadMarkListStudents() {
     <td>${escapeHTML(student.name || "")}</td>
     <td>${escapeHTML(student.code || "")}</td>
 
-    ${[
-      ["test1", 5],
-      ["test2", 5],
-      ["test3", 5],
-      ["activity", 5],
-      ["homework", 5],
-      ["midExam", 25]
-    ].map(([field, max]) => `
+    ${markListExamTypes.map(type => `
       <td>
         <input
           type="number"
           class="mark-input"
-          data-field="${field}"
+          data-field="${escapeHTML(type.id)}"
+          data-max="${Number(type.maxMarks)}"
+          data-section="${escapeHTML(type.section)}"
           min="0"
-          max="${max}"
+          max="${Number(type.maxMarks)}"
           step="0.01"
           value="0"
           oninput="calculateMarkListRow(this)"
@@ -3324,21 +3342,7 @@ async function loadMarkListStudents() {
     `).join("")}
 
     <td class="ca-total">0</td>
-
-    <td>
-      <input
-        type="number"
-        class="mark-input"
-        data-field="finalExam"
-        min="0"
-        max="50"
-        step="0.01"
-        value="0"
-        oninput="calculateMarkListRow(this)"
-        style="width:65px;"
-      >
-    </td>
-
+    <td class="final-total">0</td>
     <td class="total">0</td>
     <td class="grade">F</td>
     <td class="remark">Fail</td>
