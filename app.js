@@ -483,6 +483,7 @@ attendance: `
       </div>
     </div>
   `
+,
   settings: `
     <h2>Settings</h2>
 
