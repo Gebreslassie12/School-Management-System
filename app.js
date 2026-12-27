@@ -482,8 +482,8 @@ attendance: `
         <p>Select a report type and click Generate Report.</p>
       </div>
     </div>
-  `
-,
+  `,
+
   settings: `
     <h2>Settings</h2>
 
