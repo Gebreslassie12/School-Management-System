@@ -5030,7 +5030,94 @@ editClassAttendance,
   shareReport
 });
 
+// ================================
+// EXAM TYPES SETTINGS
+// ================================
 
+async function loadExamTypes() {
+  const container = document.getElementById("examTypesList");
+  if (!container) return;
+
+  container.textContent = "Loading exam types...";
+
+  try {
+    const examTypes = await getRecords("examTypes");
+
+    if (examTypes.length === 0) {
+      container.textContent = "No exam types configured yet.";
+      return;
+    }
+
+    container.innerHTML = "";
+
+    examTypes.forEach(type => {
+      const item = document.createElement("div");
+      item.className = "panel";
+
+      const name = document.createElement("strong");
+      name.textContent = type.name || "";
+
+      const details = document.createElement("p");
+      details.textContent =
+        `Maximum Marks: ${type.maxMarks} | Section: ${type.section}`;
+
+      item.append(name, details);
+      container.appendChild(item);
+    });
+
+  } catch (error) {
+    console.error("Load exam types error:", error);
+    container.textContent = "Error loading exam types: " + error.message;
+  }
+}
+
+
+async function saveExamType() {
+  const nameInput = document.getElementById("examTypeName");
+  const maxInput = document.getElementById("examTypeMaxMarks");
+  const sectionInput = document.getElementById("examTypeSection");
+  const message = document.getElementById("examTypeMessage");
+
+  const name = nameInput?.value.trim();
+  const maxMarks = Number(maxInput?.value);
+  const section = sectionInput?.value;
+
+  if (!name || !maxInput?.value || !Number.isFinite(maxMarks) || maxMarks <= 0) {
+    if (message) message.textContent = "Please enter a valid exam type and maximum marks.";
+    return;
+  }
+
+  try {
+    const existingTypes = await getRecords("examTypes");
+
+    const duplicate = existingTypes.some(type =>
+      String(type.name || "").trim().toLowerCase() === name.toLowerCase()
+    );
+
+    if (duplicate) {
+      if (message) message.textContent = "This exam type already exists.";
+      return;
+    }
+
+    await addRecord("examTypes", {
+      name,
+      maxMarks,
+      section,
+      active: true
+    });
+
+    if (message) message.textContent = "Exam type saved successfully!";
+
+    nameInput.value = "";
+    maxInput.value = "";
+
+    await loadExamTypes();
+
+  } catch (error) {
+    console.error("Save exam type error:", error);
+    if (message) message.textContent = "Error: " + error.message;
+  }
+}
 
 // RESTORE AUTHENTICATION STATE
 
