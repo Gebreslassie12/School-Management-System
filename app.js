@@ -3654,7 +3654,7 @@ async function editMarkList() {
     periodInput.value = selected.period || "";
 
     // Load current active exam types and students.
-    await loadMarkListStudents();
+  await loadMarkListStudents(true);
 
     // Do not change this ID until the list is successfully loaded.
     editingMarkListId = selected.id;
