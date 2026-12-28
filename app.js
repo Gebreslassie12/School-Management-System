@@ -3264,8 +3264,11 @@ async function loadMarkListStudents(includeInactive = false) {
   if (!body) return;
 
   try {
-    markListExamTypes = (await getRecords("examTypes"))
-      .filter(type => type.active !== false);
+    const allExamTypes = await getRecords("examTypes");
+
+markListExamTypes = includeInactive
+  ? allExamTypes
+  : allExamTypes.filter(type => type.active !== false);
 
     const students = await getRecords("students");
 
@@ -5224,6 +5227,29 @@ async function saveExamType() {
 
 window.saveExamType = saveExamType;
 window.loadExamTypes = loadExamTypes;
+
+
+async function toggleExamTypeStatus(id, currentlyActive) {
+  const action = currentlyActive ? "deactivate" : "activate";
+
+  if (!confirm(`Are you sure you want to ${action} this exam type?`)) {
+    return;
+  }
+
+  try {
+    await updateRecord("examTypes", id, {
+      active: !currentlyActive
+    });
+
+    await loadExamTypes();
+
+  } catch (error) {
+    console.error("Exam type status error:", error);
+    alert("Unable to change exam type status: " + error.message);
+  }
+}
+
+window.toggleExamTypeStatus = toggleExamTypeStatus;
 
 
 // RESTORE AUTHENTICATION STATE
