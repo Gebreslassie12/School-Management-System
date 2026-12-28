@@ -5096,6 +5096,58 @@ async function loadExamTypes() {
   }
 }
 
+
+function editExamType(id) {
+  getRecords("examTypes").then(examTypes => {
+    const type = examTypes.find(item =>
+      String(item.id) === String(id)
+    );
+
+    if (!type) {
+      alert("Exam type not found.");
+      return;
+    }
+
+    editingExamTypeId = type.id;
+
+    document.getElementById("examTypeName").value = type.name || "";
+    document.getElementById("examTypeMaxMarks").value = type.maxMarks || "";
+    document.getElementById("examTypeSection").value = type.section || "CA";
+
+    document.getElementById("saveExamTypeButton").textContent = "Update Exam Type";
+    document.getElementById("cancelExamTypeEditButton").style.display = "inline-block";
+
+    document.getElementById("examTypeMessage").textContent =
+      "Editing: " + type.name;
+
+    document.getElementById("examTypeName").focus();
+  }).catch(error => {
+    console.error(error);
+    alert("Unable to edit exam type: " + error.message);
+  });
+}
+
+window.editExamType = editExamType;
+
+
+function cancelEditExamType() {
+  editingExamTypeId = null;
+
+  document.getElementById("examTypeName").value = "";
+  document.getElementById("examTypeMaxMarks").value = "";
+  document.getElementById("examTypeSection").value = "CA";
+
+  document.getElementById("saveExamTypeButton").textContent = "Add Exam Type";
+  document.getElementById("cancelExamTypeEditButton").style.display = "none";
+
+  document.getElementById("examTypeMessage").textContent =
+    "Edit cancelled.";
+}
+
+window.cancelEditExamType = cancelEditExamType;
+
+
+
 async function saveExamType() {
   const nameInput = document.getElementById("examTypeName");
   const maxInput = document.getElementById("examTypeMaxMarks");
@@ -5106,8 +5158,16 @@ async function saveExamType() {
   const maxMarks = Number(maxInput?.value);
   const section = sectionInput?.value;
 
-  if (!name || !maxInput?.value || !Number.isFinite(maxMarks) || maxMarks <= 0) {
-    if (message) message.textContent = "Please enter a valid exam type and maximum marks.";
+  if (
+    !name ||
+    !maxInput?.value ||
+    !Number.isFinite(maxMarks) ||
+    maxMarks <= 0 ||
+    !["CA", "Final"].includes(section)
+  ) {
+    if (message) {
+      message.textContent = "Please enter valid exam type details.";
+    }
     return;
   }
 
@@ -5115,7 +5175,8 @@ async function saveExamType() {
     const existingTypes = await getRecords("examTypes");
 
     const duplicate = existingTypes.some(type =>
-      String(type.name || "").trim().toLowerCase() === name.toLowerCase()
+      String(type.name || "").trim().toLowerCase() === name.toLowerCase() &&
+      String(type.id) !== String(editingExamTypeId)
     );
 
     if (duplicate) {
@@ -5123,28 +5184,47 @@ async function saveExamType() {
       return;
     }
 
-    await addRecord("examTypes", {
+    const data = {
       name,
       maxMarks,
-      section,
-      active: true
-    });
+      section
+    };
 
-    if (message) message.textContent = "Exam type saved successfully!";
+    if (editingExamTypeId) {
+      await updateRecord("examTypes", editingExamTypeId, data);
+      cancelEditExamType();
 
-    nameInput.value = "";
-    maxInput.value = "";
+      if (message) {
+        message.textContent = "Exam type updated successfully!";
+      }
+    } else {
+      await addRecord("examTypes", {
+        ...data,
+        active: true
+      });
+
+      nameInput.value = "";
+      maxInput.value = "";
+
+      if (message) {
+        message.textContent = "Exam type saved successfully!";
+      }
+    }
 
     await loadExamTypes();
 
   } catch (error) {
     console.error("Save exam type error:", error);
-    if (message) message.textContent = "Error: " + error.message;
+
+    if (message) {
+      message.textContent = "Error: " + error.message;
+    }
   }
 }
 
 window.saveExamType = saveExamType;
 window.loadExamTypes = loadExamTypes;
+
 
 // RESTORE AUTHENTICATION STATE
 
