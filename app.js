@@ -3469,6 +3469,12 @@ function calculateAllMarkListRows() {
 }
 
 async function saveMarkList() {
+
+  if (!editingMarkListId) {
+    alert("Please click Edit Mark List before saving.");
+    return;
+  }
+  
   if (markListSaving) return;
 
   const className = $("#markListClass")?.value;
