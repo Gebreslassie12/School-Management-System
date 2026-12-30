@@ -517,6 +517,11 @@ attendance: `
 <p id="examTypeMessage"></p>
 </div>
 
+<div class="panel">
+  <h3>Configured Exam Types</h3>
+  <div id="examTypesList">Loading exam types...</div>
+</div>
+
   `,
 };
 
