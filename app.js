@@ -3275,6 +3275,7 @@ async function loadMarkListStudents(includeInactive = false) {
 
   try {
     const allExamTypes = await getRecords("examTypes");
+    const students = await getRecords("students");
 
 markListExamTypes = (
   includeInactive
