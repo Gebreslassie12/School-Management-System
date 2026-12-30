@@ -78,6 +78,37 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+     // Always try to get the latest app.js from the server.
+  if (url.pathname.endsWith("/app.js")) {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request, {
+            cache: "no-store"
+          });
+
+          if (response && response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+
+          return response;
+
+        } catch (error) {
+          const cache = await caches.open(CACHE_NAME);
+          const cachedResponse = await cache.match(request);
+
+          return cachedResponse || new Response(
+            "app.js unavailable.",
+            { status: 503 }
+          );
+        }
+      })()
+    );
+
+    return;
+  }
+
   // Do not cache browser navigation requests
   // using the same strategy as static files.
   if (request.mode === "navigate") {
