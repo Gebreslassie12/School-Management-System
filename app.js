@@ -3819,11 +3819,11 @@ if (firstInput) {
 
     const message = $("#markListMessage");
 
-    if (message) {
-      message.textContent =
-        `Editing saved mark list. ${matchedCount} student(s) loaded.`;
-    }
-
+   if (message) {
+  message.textContent = viewOnly
+    ? `Saved mark list loaded. ${matchedCount} student(s) loaded. View only.`
+    : `Editing saved mark list. ${matchedCount} student(s) loaded.`;
+}
     if (matchedCount === 0) {
       alert("No matching students found in the saved mark list.");
     }
