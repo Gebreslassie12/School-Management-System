@@ -3276,32 +3276,35 @@ async function loadMarkListStudents(includeInactive = false) {
   try {
     const allExamTypes = await getRecords("examTypes");
 
-markListExamTypes = (includeInactive
-  ? allExamTypes
-  : allExamTypes.filter(type => type.active !== false)
-).filter(type =>
+markListExamTypes = (
+  includeInactive
+    ? allExamTypes
+    : allExamTypes.filter(type => type.active !== false)
+)
+.filter(type =>
   !String(type.section || "").toLowerCase().includes("final")
-);
-    const students = await getRecords("students");
+)
+.sort((a, b) => {
+  const order = [
+    "short test 1",
+    "short test",
+    "short test 2",
+    "short test 3",
+    "activity",
+    "home work",
+    "homework",
+    "mid exam"
+  ];
 
-    const head = $("#assessmentMarkHead");
+  const nameA = String(a.name || "").trim().toLowerCase();
+  const nameB = String(b.name || "").trim().toLowerCase();
 
-    if (head) {
-      head.innerHTML = `
-        <th>No.</th>
-        <th>Student Name</th>
-        <th>Student ID</th>
-        ${markListExamTypes.map(type => `
-          <th>${escapeHTML(type.name)} /${type.maxMarks}</th>
-        `).join("")}
-        <th>CA /50</th>
-        <th>Final Exam /50</th>
-        <th>Total /100</th>
-        <th>Grade</th>
-        <th>Remark</th>
-      `;
-    }
+  const indexA = order.indexOf(nameA);
+  const indexB = order.indexOf(nameB);
 
+  return (indexA === -1 ? 999 : indexA) -
+         (indexB === -1 ? 999 : indexB);
+});
     // Keep editingMarkListId unchanged.
     if (!className) {
       body.innerHTML = `
