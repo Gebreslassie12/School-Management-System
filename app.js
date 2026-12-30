@@ -3276,10 +3276,12 @@ async function loadMarkListStudents(includeInactive = false) {
   try {
     const allExamTypes = await getRecords("examTypes");
 
-markListExamTypes = includeInactive
+markListExamTypes = (includeInactive
   ? allExamTypes
-  : allExamTypes.filter(type => type.active !== false);
-
+  : allExamTypes.filter(type => type.active !== false)
+).filter(type =>
+  String(type.section || "").toLowerCase() !== "final"
+);
     const students = await getRecords("students");
 
     const head = $("#assessmentMarkHead");
