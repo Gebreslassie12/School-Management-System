@@ -517,6 +517,11 @@ attendance: `
 <p id="examTypeMessage"></p>
 </div>
 
+  `,
+};
+
+/* GENERAL HELPERS */
+
 /* GENERAL HELPERS */
 
 function escapeHTML(value) {
