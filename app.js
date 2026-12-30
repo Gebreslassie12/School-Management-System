@@ -3355,8 +3355,19 @@ markListExamTypes = (
         `).join("")}
 
         <td class="ca-total">0</td>
-        <td class="final-total">0</td>
-        <td class="total">0</td>
+<td>
+  <input
+    type="number"
+    class="final-exam-input"
+    min="0"
+    max="50"
+    step="0.01"
+    value="0"
+    oninput="calculateMarkListRow(this)"
+    style="width:65px;"
+  >
+</td>
+<td class="total">0</td>
         <td class="grade">F</td>
         <td class="remark">Fail</td>
       </tr>
@@ -3405,7 +3416,20 @@ function calculateMarkListRow(input) {
     }
   });
 
-  const total = ca + finalExam;
+ const finalInput = row.querySelector(".final-exam-input");
+
+if (finalInput) {
+  let value = Number(finalInput.value || 0);
+
+  if (!Number.isFinite(value)) value = 0;
+
+  value = Math.max(0, Math.min(50, value));
+  finalInput.value = value;
+
+  finalExam += value;
+}
+
+const total = ca + finalExam;
 
   let grade = "F";
   let remark = "Fail";
@@ -3422,20 +3446,24 @@ function calculateMarkListRow(input) {
   }
 
   const caCell = row.querySelector(".ca-total");
-  const finalCell = row.querySelector(".final-total");
+
   const totalCell = row.querySelector(".total");
   const gradeCell = row.querySelector(".grade");
   const remarkCell = row.querySelector(".remark");
 
   if (caCell) caCell.textContent = ca.toFixed(2);
-  if (finalCell) finalCell.textContent = finalExam.toFixed(2);
+ 
   if (totalCell) totalCell.textContent = total.toFixed(2);
   if (gradeCell) gradeCell.textContent = grade;
   if (remarkCell) remarkCell.textContent = remark;
 }
+
 function calculateAllMarkListRows() {
   document.querySelectorAll("#assessmentMarkBody tr").forEach(row => {
-    const input = row.querySelector(".mark-input");
+    const input =
+      row.querySelector(".mark-input") ||
+      row.querySelector(".final-exam-input");
+
     if (input) calculateMarkListRow(input);
   });
 }
@@ -3488,6 +3516,22 @@ async function saveMarkList() {
       }
     });
 
+    const finalInput = row.querySelector(".final-exam-input");
+
+    let finalMark = Number(finalInput?.value || 0);
+
+    if (!Number.isFinite(finalMark)) {
+      finalMark = 0;
+    }
+
+    finalMark = Math.max(0, Math.min(50, finalMark));
+
+    if (finalInput) {
+      finalInput.value = finalMark;
+    }
+
+    finalExam += finalMark;
+    
     const total = ca + finalExam;
 
     return {
@@ -3743,11 +3787,25 @@ async function editMarkList() {
         input.value = Math.max(0, Math.min(max, value));
       });
 
-      const firstInput = row.querySelector(".mark-input");
+      const finalInput = row.querySelector(".final-exam-input");
 
-      if (firstInput) {
-        calculateMarkListRow(firstInput);
-      }
+if (finalInput) {
+  let finalValue = Number(saved.finalExam || 0);
+
+  if (!Number.isFinite(finalValue)) {
+    finalValue = 0;
+  }
+
+  finalInput.value = Math.max(0, Math.min(50, finalValue));
+}
+
+    const firstInput =
+  row.querySelector(".mark-input") ||
+  row.querySelector(".final-exam-input");
+
+if (firstInput) {
+  calculateMarkListRow(firstInput);
+}
     });
 
     console.log("EDITING MARK LIST ID:", editingMarkListId);
@@ -3813,6 +3871,7 @@ function cancelMarkListEdit() {
   console.log("Mark list editing cancelled.");
   console.log("EDITING ID:", editingMarkListId);
 }
+
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
@@ -3829,30 +3888,30 @@ function printMarkList() {
     return;
   }
 
-  const tableRows = rows.map((row, index) => {
-  const marks = field =>
-    row.querySelector(`[data-field="${field}"]`)?.value || "0";
+ const tableRows = rows.map((row, index) => {
+  const dynamicMarks = markListExamTypes.map(type => {
+    const input = row.querySelector(
+      `[data-field="${type.id}"]`
+    );
+
+    return `<td>${input?.value || "0"}</td>`;
+  }).join("");
 
   return `
     <tr>
       <td>${index + 1}</td>
       <td>${escapeHTML(row.cells[1]?.textContent || "")}</td>
       <td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
-      <td>${marks("test1")}</td>
-      <td>${marks("test2")}</td>
-      <td>${marks("test3")}</td>
-      <td>${marks("activity")}</td>
-      <td>${marks("homework")}</td>
-      <td>${marks("midExam")}</td>
+      ${dynamicMarks}
       <td>${row.querySelector(".ca-total")?.textContent || "0"}</td>
-      <td>${marks("finalExam")}</td>
+      <td>${row.querySelector(".final-exam-input")?.value || "0"}</td>
       <td>${row.querySelector(".total")?.textContent || "0"}</td>
       <td>${row.querySelector(".grade")?.textContent || "F"}</td>
       <td>${row.querySelector(".remark")?.textContent || "Fail"}</td>
     </tr>
   `;
 }).join("");
-
+  
 const printWindow = window.open("", "_blank");
 
 if (!printWindow) {
@@ -3893,12 +3952,7 @@ printWindow.document.write(`
     <th>No.</th>
     <th>Student Name</th>
     <th>Student ID</th>
-    <th>Short Test 1 /5</th>
-    <th>Short Test 2 /5</th>
-    <th>Short Test 3 /5</th>
-    <th>Activity /5</th>
-    <th>Homework /5</th>
-    <th>Mid Exam /25</th>
+   ${dynamicHeaders}
     <th>CA /50</th>
     <th>Final Exam /50</th>
     <th>Total /100</th>
@@ -4838,6 +4892,10 @@ function printReport() {
     return;
   }
 
+  const dynamicHeaders = markListExamTypes.map(type => {
+  return `<th>${escapeHTML(type.name)} /${Number(type.maxMarks)}</th>`;
+}).join("");
+  
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
