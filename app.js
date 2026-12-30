@@ -3280,7 +3280,7 @@ markListExamTypes = (includeInactive
   ? allExamTypes
   : allExamTypes.filter(type => type.active !== false)
 ).filter(type =>
-  String(type.section || "").toLowerCase() !== "final"
+  !String(type.section || "").toLowerCase().includes("final")
 );
     const students = await getRecords("students");
 
