@@ -383,7 +383,7 @@ attendance: `
 
 
 <label>Saved Mark Lists</label>
-<select id="savedMarkLists">
+<select id="savedMarkLists" onchange="editMarkList(true)">
   <option value="">Select saved mark list</option>
 </select>
 
@@ -3669,7 +3669,7 @@ async function loadSavedMarkLists() {
 
 
 
-async function editMarkList() {
+async function editMarkList(viewOnly = false) {
   const id = $("#savedMarkLists")?.value;
 
   if (!id) {
@@ -3717,8 +3717,7 @@ async function editMarkList() {
   await loadMarkListStudents(true);
 
     // Do not change this ID until the list is successfully loaded.
-    editingMarkListId = selected.id;
-
+  editingMarkListId = viewOnly ? null : selected.id;
     const savedStudents = Array.isArray(selected.students)
       ? selected.students
       : [];
@@ -3808,6 +3807,12 @@ if (firstInput) {
 }
     });
 
+    rows.forEach(row => {
+  row.querySelectorAll("input").forEach(input => {
+    input.disabled = viewOnly;
+  });
+});
+
     console.log("EDITING MARK LIST ID:", editingMarkListId);
     console.log("MATCHED STUDENTS:", matchedCount);
     console.log("SAVED STUDENT DATA:", savedStudents);
@@ -3830,31 +3835,18 @@ if (firstInput) {
 }
 
 
-function cancelMarkListEdit() {
+async function cancelMarkListEdit() {
   editingMarkListId = null;
 
   const savedSelect = $("#savedMarkLists");
-  const message = $("#markListMessage");
-  const subjectInput = $("#markListSubject");
-  const periodInput = $("#markListPeriod");
-  const classSelect = $("#markListClass");
+
+  if (savedSelect && savedSelect.value) {
+    await editMarkList(true);
+    return;
+  }
+
   const body = $("#assessmentMarkBody");
-
-  if (savedSelect) {
-    savedSelect.value = "";
-  }
-
-  if (subjectInput) {
-    subjectInput.value = "";
-  }
-
-  if (periodInput) {
-    periodInput.value = "";
-  }
-
-  if (classSelect) {
-    classSelect.value = "";
-  }
+  const message = $("#markListMessage");
 
   if (body) {
     body.innerHTML = `
@@ -3867,11 +3859,7 @@ function cancelMarkListEdit() {
   if (message) {
     message.textContent = "Mark list editing cancelled.";
   }
-
-  console.log("Mark list editing cancelled.");
-  console.log("EDITING ID:", editingMarkListId);
 }
-
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
