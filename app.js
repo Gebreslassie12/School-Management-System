@@ -3904,8 +3904,10 @@ function printMarkList() {
     <tr>
       <td>${index + 1}</td>
       <td>${escapeHTML(row.cells[1]?.textContent || "")}</td>
-      <td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
-      ${dynamicMarks}
+<td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
+<td>${escapeHTML(row.cells[3]?.textContent || "")}</td>
+<td>${escapeHTML(row.cells[4]?.textContent || "")}</td>
+${dynamicMarks}
       <td>${row.querySelector(".ca-total")?.textContent || "0"}</td>
       <td>${row.querySelector(".final-exam-input")?.value || "0"}</td>
       <td>${row.querySelector(".total")?.textContent || "0"}</td>
@@ -3957,8 +3959,10 @@ printWindow.document.write(`
   <tr>
     <th>No.</th>
     <th>Student Name</th>
-    <th>Student ID</th>
-   ${dynamicHeaders}
+   <th>Student ID</th>
+<th>Sex</th>
+<th>Age</th>
+${dynamicHeaders}
     <th>CA /50</th>
     <th>Final Exam /50</th>
     <th>Total /100</th>
