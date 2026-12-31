@@ -3916,6 +3916,44 @@ ${dynamicMarks}
     </tr>
   `;
 }).join("");
+
+  const ranges = [
+    { label: "Below 50%", min: 0, max: 49.99 },
+    { label: "50–75%", min: 50, max: 75 },
+    { label: "76–85%", min: 76, max: 85 },
+    { label: "Above 85%", min: 85.01, max: 100 }
+  ];
+
+  const statisticsRows = ranges.map(range => {
+    const students = rows.filter(row => {
+      const total = Number(
+        row.querySelector(".total")?.textContent || 0
+      );
+      return total >= range.min && total <= range.max;
+    });
+
+    const male = students.filter(row =>
+      ["M", "MALE"].includes(
+        (row.cells[3]?.textContent || "").trim().toUpperCase()
+      )
+    ).length;
+
+    const female = students.filter(row =>
+      ["F", "FEMALE"].includes(
+        (row.cells[3]?.textContent || "").trim().toUpperCase()
+      )
+    ).length;
+
+    return `
+      <tr>
+        <td>${range.label}</td>
+        <td>${male}</td>
+        <td>${female}</td>
+        <td>${students.length}</td>
+      </tr>
+    `;
+  }).join("");
+  
   const dynamicHeaders = markListExamTypes.map(type => {
   return `<th>${escapeHTML(type.name)} /${Number(type.maxMarks)}</th>`;
 }).join("");
@@ -3971,12 +4009,30 @@ ${dynamicHeaders}
   </tr>
 </thead>
         <tbody>${tableRows}</tbody>
-      </table>
-      <script>
-        window.onload = function() {
-          window.print();
-        };
-      <\/script>
+</table>
+
+<h3>STUDENT RESULT SUMMARY</h3>
+<table>
+  <tr>
+    <th>Result Range</th>
+    <th>Male (M)</th>
+    <th>Female (F)</th>
+    <th>Total</th>
+  </tr>
+  ${statisticsRows}
+</table>
+
+<p>Subject Teacher: __________________________</p>
+<p>Department Head: __________________________</p>
+<p>V/Director: _______________________________</p>
+<p>School Director: __________________________</p>
+<p>Date: ____________________________________</p>
+
+<script>
+  window.onload = function() {
+    window.print();
+  };
+<\/script>
     </body>
     </html>
   `);
