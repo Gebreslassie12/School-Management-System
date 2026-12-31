@@ -3872,10 +3872,16 @@ function printMarkList() {
   const period = $("#markListPeriod")?.value || "";
 
   const rows = [
-    ...document.querySelectorAll(
-      "#assessmentMarkBody tr[data-student-id]"
-    )
-  ];
+  ...document.querySelectorAll(
+    "#assessmentMarkBody tr[data-student-id]"
+  )
+].sort((a, b) =>
+  (a.cells[1]?.textContent || "").trim().localeCompare(
+    (b.cells[1]?.textContent || "").trim(),
+    undefined,
+    { sensitivity: "base" }
+  )
+);
 
   if (!rows.length) {
     alert("Please select a class first.");
