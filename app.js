@@ -411,27 +411,29 @@ attendance: `
 
 <div style="overflow-x:auto;">
         <table>
- <thead>
-    <tr id="assessmentMarkHead">
-      <th>No.</th>
-      <th>Student Name</th>
-      <th>Student ID</th>
-      <th>Short Test 1 /5</th>
-      <th>Short Test 2 /5</th>
-      <th>Short Test 3 /5</th>
-      <th>Activity /5</th>
-      <th>Homework /5</th>
-      <th>Mid Exam /25</th>
-      <th>CA /50</th>
-      <th>Final Exam /50</th>
-      <th>Total /100</th>
-      <th>Grade</th>
-      <th>Remark</th>
-    </tr>
-  </thead>
+<thead>
+  <tr id="assessmentMarkHead">
+    <th>No.</th>
+    <th>Student Name</th>
+    <th>Student ID</th>
+    <th>Sex</th>
+    <th>Age</th>
+    <th>Short Test 1 /5</th>
+    <th>Short Test 2 /5</th>
+    <th>Short Test 3 /5</th>
+    <th>Activity /5</th>
+    <th>Homework /5</th>
+    <th>Mid Exam /25</th>
+    <th>CA /50</th>
+    <th>Final Exam /50</th>
+    <th>Total /100</th>
+    <th>Grade</th>
+    <th>Remark</th>
+  </tr>
+</thead>
   <tbody id="assessmentMarkBody">
     <tr>
-      <td colspan="14">Select a class first.</td>
+     <td colspan="16">Select a class first.</td>
     </tr>
   </tbody>
 </table>
@@ -3334,8 +3336,9 @@ markListExamTypes = (
       <tr data-student-id="${escapeHTML(student.id || student.studentId || "")}">
         <td>${index + 1}</td>
         <td>${escapeHTML(student.name || "")}</td>
-        <td>${escapeHTML(student.code || "")}</td>
-
+<td>${escapeHTML(student.code || "")}</td>
+<td>${escapeHTML(student.sex || "")}</td>
+<td>${escapeHTML(String(student.age ?? ""))}</td>
         ${markListExamTypes.map(type => `
           <td>
             <input
