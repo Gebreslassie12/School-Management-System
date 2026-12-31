@@ -3905,6 +3905,9 @@ function printMarkList() {
     </tr>
   `;
 }).join("");
+  const dynamicHeaders = markListExamTypes.map(type => {
+  return `<th>${escapeHTML(type.name)} /${Number(type.maxMarks)}</th>`;
+}).join("");
   
 const printWindow = window.open("", "_blank");
 
