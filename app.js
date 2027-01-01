@@ -3873,7 +3873,7 @@ async function cancelMarkListEdit() {
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
-  const period = $("#markListPeriod")?.value || "";
+
  const printDate = new Date().toLocaleDateString("en-GB", {
   day: "2-digit",
   month: "long",
