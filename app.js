@@ -3869,59 +3869,60 @@ async function cancelMarkListEdit() {
     message.textContent = "Mark list editing cancelled.";
   }
 }
+
 function printMarkList() {
   const className = $("#markListClass")?.value || "";
   const subject = $("#markListSubject")?.value || "";
   const period = $("#markListPeriod")?.value || "";
 
   const rows = [
-  ...document.querySelectorAll(
-    "#assessmentMarkBody tr[data-student-id]"
-  )
-].sort((a, b) =>
-  (a.cells[1]?.textContent || "").trim().localeCompare(
-    (b.cells[1]?.textContent || "").trim(),
-    undefined,
-    { sensitivity: "base" }
-  )
-);
+    ...document.querySelectorAll(
+      "#assessmentMarkBody tr[data-student-id]"
+    )
+  ].sort((a, b) =>
+    (a.cells[1]?.textContent || "").trim().localeCompare(
+      (b.cells[1]?.textContent || "").trim(),
+      undefined,
+      { sensitivity: "base" }
+    )
+  );
 
   if (!rows.length) {
     alert("Please select a class first.");
     return;
   }
 
- const tableRows = rows.map((row, index) => {
-  const dynamicMarks = markListExamTypes.map(type => {
-    const input = row.querySelector(
-      `[data-field="${type.id}"]`
-    );
+  const tableRows = rows.map((row, index) => {
+    const dynamicMarks = markListExamTypes.map(type => {
+      const input = row.querySelector(
+        `[data-field="${type.id}"]`
+      );
+      return `<td>${input?.value || "0"}</td>`;
+    }).join("");
 
-    return `<td>${input?.value || "0"}</td>`;
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(row.cells[1]?.textContent || "")}</td>
+        <td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
+        <td>${escapeHTML(row.cells[3]?.textContent || "")}</td>
+        <td>${escapeHTML(row.cells[4]?.textContent || "")}</td>
+        ${dynamicMarks}
+        <td>${row.querySelector(".ca-total")?.textContent || "0"}</td>
+        <td>${row.querySelector(".final-exam-input")?.value || "0"}</td>
+        <td>${row.querySelector(".total")?.textContent || "0"}</td>
+        <td>${row.querySelector(".grade")?.textContent || "F"}</td>
+        <td>${row.querySelector(".remark")?.textContent || "Fail"}</td>
+      </tr>
+    `;
   }).join("");
 
-  return `
-    <tr>
-      <td>${index + 1}</td>
-      <td>${escapeHTML(row.cells[1]?.textContent || "")}</td>
-<td>${escapeHTML(row.cells[2]?.textContent || "")}</td>
-<td>${escapeHTML(row.cells[3]?.textContent || "")}</td>
-<td>${escapeHTML(row.cells[4]?.textContent || "")}</td>
-${dynamicMarks}
-      <td>${row.querySelector(".ca-total")?.textContent || "0"}</td>
-      <td>${row.querySelector(".final-exam-input")?.value || "0"}</td>
-      <td>${row.querySelector(".total")?.textContent || "0"}</td>
-      <td>${row.querySelector(".grade")?.textContent || "F"}</td>
-      <td>${row.querySelector(".remark")?.textContent || "Fail"}</td>
-    </tr>
-  `;
-}).join("");
-
+  // RESULT STATISTICS
   const ranges = [
     { label: "Below 50%", min: 0, max: 49.99 },
     { label: "50–75%", min: 50, max: 75 },
     { label: "76–85%", min: 76, max: 85 },
-    { label: "Above 85%", min: 85.01, max: 100 }
+    { label: "Above 85%", min: 85, max: 100.01 }
   ];
 
   const statisticsRows = ranges.map(range => {
@@ -3929,7 +3930,7 @@ ${dynamicMarks}
       const total = Number(
         row.querySelector(".total")?.textContent || 0
       );
-      return total >= range.min && total <= range.max;
+      return total >= range.min && total < range.max + 0.001;
     });
 
     const male = students.filter(row =>
@@ -3953,86 +3954,136 @@ ${dynamicMarks}
       </tr>
     `;
   }).join("");
-  
+
   const dynamicHeaders = markListExamTypes.map(type => {
-  return `<th>${escapeHTML(type.name)} /${Number(type.maxMarks)}</th>`;
-}).join("");
-  
-const printWindow = window.open("", "_blank");
+    return `<th>${escapeHTML(type.name)} /${Number(type.maxMarks)}</th>`;
+  }).join("");
 
-if (!printWindow) {
-  alert("Please allow pop-ups to print the mark list.");
-  return;
-}
+  const printWindow = window.open("", "_blank");
 
-printWindow.document.write(`
+  if (!printWindow) {
+    alert("Please allow pop-ups to print the mark list.");
+    return;
+  }
+
+  printWindow.document.write(`
     <!DOCTYPE html>
     <html>
     <head>
       <title>Examination Mark List</title>
       <style>
-        body { font-family: Arial, sans-serif; padding: 15px; }
-        h2, p { text-align: center; }
-        table { width: 100%; border-collapse: collapse; }
+        @page {
+          size: A4 landscape;
+          margin: 10mm;
+        }
+
+        body {
+          font-family: Arial, sans-serif;
+          padding: 15px;
+          color: black;
+        }
+
+        h2, h3, p {
+          text-align: center;
+        }
+
+        h2 {
+          font-size: 18px;
+        }
+
+        h3 {
+          margin-top: 25px;
+          font-size: 15px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 12px 0;
+        }
+
         th, td {
           border: 1px solid black;
           padding: 5px;
           text-align: center;
           font-size: 10px;
         }
-        th { background: #eee; }
+
+        th {
+          background: #eee;
+        }
+
+        .signatures p {
+          text-align: left;
+          margin: 12px 0;
+        }
+
         @media print {
-          body { padding: 0; }
+          body {
+            padding: 0;
+          }
         }
       </style>
     </head>
+
     <body>
       <h2>CONTINUOUS ASSESSMENT & FINAL EXAMINATION MARK LIST</h2>
+
       <p><strong>Class:</strong> ${escapeHTML(className)}</p>
       <p><strong>Subject:</strong> ${escapeHTML(subject)}</p>
       <p><strong>Period:</strong> ${escapeHTML(period)}</p>
 
       <table>
-       <thead>
-  <tr>
-    <th>No.</th>
-    <th>Student Name</th>
-   <th>Student ID</th>
-<th>Sex</th>
-<th>Age</th>
-${dynamicHeaders}
-    <th>CA /50</th>
-    <th>Final Exam /50</th>
-    <th>Total /100</th>
-    <th>Grade</th>
-    <th>Remark</th>
-  </tr>
-</thead>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Student Name</th>
+            <th>Student ID</th>
+            <th>Sex</th>
+            <th>Age</th>
+            ${dynamicHeaders}
+            <th>CA /50</th>
+            <th>Final Exam /50</th>
+            <th>Total /100</th>
+            <th>Grade</th>
+            <th>Remark</th>
+          </tr>
+        </thead>
         <tbody>${tableRows}</tbody>
-</table>
+      </table>
 
-<h3>STUDENT RESULT SUMMARY</h3>
-<table>
-  <tr>
-    <th>Result Range</th>
-    <th>Male (M)</th>
-    <th>Female (F)</th>
-    <th>Total</th>
-  </tr>
-  ${statisticsRows}
-</table>
+      <h3>STUDENT RESULT SUMMARY</h3>
 
-<p>Subject Teacher: __________________________</p>
-<p>Department Head: __________________________</p>
-<p>V/Director: _______________________________</p>
-<p>School Director: __________________________</p>
-<p>Date: ____________________________________</p>
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Result Range</th>
+            <th colspan="3">Number of Students</th>
+          </tr>
+          <tr>
+            <th>Male (M)</th>
+            <th>Female (F)</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${statisticsRows}
+        </tbody>
+      </table>
 
-<script>
-  window.onload = function() {
-    window.print();
-  };
-<\/script>
+      <div class="signatures">
+        <p>Subject Teacher: __________________________________</p>
+        <p>Department Head: __________________________________</p>
+        <p>V/Director: ________________________________________</p>
+        <p>School Director: ___________________________________</p>
+        <p>Date: _____________________________________________</p>
+      </div>
+
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
     </body>
     </html>
   `);
