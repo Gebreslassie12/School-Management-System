@@ -4032,7 +4032,7 @@ function printMarkList() {
       <p><strong>Class:</strong> ${escapeHTML(className)}</p>
       <p><strong>Subject:</strong> ${escapeHTML(subject)}</p>
       <p><strong>Period:</strong> ${escapeHTML(period)}</p>
-
+      <p><strong>Print Date:</strong> ${printDate}</p>
       <table>
         <thead>
           <tr>
