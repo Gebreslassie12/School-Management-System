@@ -3940,13 +3940,13 @@ const period = $("#markListPeriod")?.value || "";
 
     const male = students.filter(row =>
       ["M", "MALE"].includes(
-        (row.cells[3]?.textContent || "").trim().toUpperCase()
+        (row.cells[1]?.textContent || "").trim().toUpperCase()
       )
     ).length;
 
     const female = students.filter(row =>
       ["F", "FEMALE"].includes(
-        (row.cells[3]?.textContent || "").trim().toUpperCase()
+        (row.cells[1]?.textContent || "").trim().toUpperCase()
       )
     ).length;
 
